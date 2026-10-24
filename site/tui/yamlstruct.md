@@ -18,8 +18,8 @@ description: "YAML to Go Struct Converter in your terminal with DevTUI. A data c
 | Key | Action |
 |-----|--------|
 | `c` | copy Go struct |
-| `e` | edit JSON |
-| `v` | paste JSON to convert |
+| `e` | edit YAML |
+| `v` | paste YAML to convert |
 | `q/ctrl+c` | quit |
 
 
