@@ -14,6 +14,9 @@ var lineBreak = regexp.MustCompile(`(\\*)(\r\n|\r|\n)`)
 // so backslashes there are doubled.
 func escapeCell(cell string) string {
 	cell = strings.ReplaceAll(cell, "|", `\|`)
+	if !strings.ContainsAny(cell, "\r\n") {
+		return cell
+	}
 	return lineBreak.ReplaceAllStringFunc(cell, func(m string) string {
 		backslashes := len(m) - len(strings.TrimLeft(m, `\`))
 		return strings.Repeat(`\`, 2*backslashes) + "<br>"
