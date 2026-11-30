@@ -5,8 +5,20 @@ import (
 	"strings"
 )
 
+// cellEscaper keeps a cell inside its table cell: a "|" would end it and a line break would end the row
+var cellEscaper = strings.NewReplacer("|", `\|`, "\r\n", "<br>", "\n", "<br>")
+
 // Convert formats data from file or stdin as markdown
 func Convert(header string, records [][]string, aligned bool) []string {
+	escaped := make([][]string, len(records))
+	for i, row := range records {
+		escaped[i] = make([]string, len(row))
+		for j, col := range row {
+			escaped[i][j] = cellEscaper.Replace(col)
+		}
+	}
+	records = escaped
+
 	// Preallocate result slice to reduce allocations
 	// Size estimate: header (if exists) + empty line + records + separator line
 	resultSize := len(records) + 1 // +1 for the separator after header row
