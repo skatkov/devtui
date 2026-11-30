@@ -2,23 +2,26 @@ package csv2md
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
-// cellEscaper keeps a cell inside its table cell: a "|" would end it and a line break would end the row
-var cellEscaper = strings.NewReplacer("|", `\|`, "\r\n", "<br>", "\n", "<br>")
+// lineBreak matches a line break and the backslashes right before it
+var lineBreak = regexp.MustCompile(`(\\*)(\r\n|\r|\n)`)
+
+// escapeCell keeps a cell inside its table cell: a "|" would end it and a line
+// break would end the row. A backslash before the <br> would escape its "<",
+// so backslashes there are doubled.
+func escapeCell(cell string) string {
+	cell = strings.ReplaceAll(cell, "|", `\|`)
+	return lineBreak.ReplaceAllStringFunc(cell, func(m string) string {
+		backslashes := len(m) - len(strings.TrimLeft(m, `\`))
+		return strings.Repeat(`\`, 2*backslashes) + "<br>"
+	})
+}
 
 // Convert formats data from file or stdin as markdown
 func Convert(header string, records [][]string, aligned bool) []string {
-	escaped := make([][]string, len(records))
-	for i, row := range records {
-		escaped[i] = make([]string, len(row))
-		for j, col := range row {
-			escaped[i][j] = cellEscaper.Replace(col)
-		}
-	}
-	records = escaped
-
 	// Preallocate result slice to reduce allocations
 	// Size estimate: header (if exists) + empty line + records + separator line
 	resultSize := len(records) + 1 // +1 for the separator after header row
@@ -40,7 +43,7 @@ func Convert(header string, records [][]string, aligned bool) []string {
 	if aligned {
 		for _, row := range records {
 			for col_idx, col := range row {
-				length := len(col)
+				length := len(escapeCell(col))
 				if len(widths) == 0 || widths[col_idx] < length {
 					widths[col_idx] = length
 				}
@@ -55,9 +58,9 @@ func Convert(header string, records [][]string, aligned bool) []string {
 		builder.WriteString("| ")
 		for col_idx, col := range row {
 			if aligned {
-				fmt.Fprintf(&builder, "%-*s | ", widths[col_idx], col)
+				fmt.Fprintf(&builder, "%-*s | ", widths[col_idx], escapeCell(col))
 			} else {
-				builder.WriteString(col + " | ")
+				builder.WriteString(escapeCell(col) + " | ")
 			}
 		}
 		result = append(result, builder.String())
