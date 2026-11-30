@@ -2,8 +2,26 @@ package csv2md
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
+
+// lineBreak matches a line break and the backslashes right before it
+var lineBreak = regexp.MustCompile(`(\\*)(\r\n|\r|\n)`)
+
+// escapeCell keeps a cell inside its table cell: a "|" would end it and a line
+// break would end the row. A backslash before the <br> would escape its "<",
+// so backslashes there are doubled.
+func escapeCell(cell string) string {
+	cell = strings.ReplaceAll(cell, "|", `\|`)
+	if !strings.ContainsAny(cell, "\r\n") {
+		return cell
+	}
+	return lineBreak.ReplaceAllStringFunc(cell, func(m string) string {
+		backslashes := len(m) - len(strings.TrimLeft(m, `\`))
+		return strings.Repeat(`\`, 2*backslashes) + "<br>"
+	})
+}
 
 // Convert formats data from file or stdin as markdown
 func Convert(header string, records [][]string, aligned bool) []string {
@@ -28,7 +46,7 @@ func Convert(header string, records [][]string, aligned bool) []string {
 	if aligned {
 		for _, row := range records {
 			for col_idx, col := range row {
-				length := len(col)
+				length := len(escapeCell(col))
 				if len(widths) == 0 || widths[col_idx] < length {
 					widths[col_idx] = length
 				}
@@ -43,9 +61,9 @@ func Convert(header string, records [][]string, aligned bool) []string {
 		builder.WriteString("| ")
 		for col_idx, col := range row {
 			if aligned {
-				fmt.Fprintf(&builder, "%-*s | ", widths[col_idx], col)
+				fmt.Fprintf(&builder, "%-*s | ", widths[col_idx], escapeCell(col))
 			} else {
-				builder.WriteString(col + " | ")
+				builder.WriteString(escapeCell(col) + " | ")
 			}
 		}
 		result = append(result, builder.String())
