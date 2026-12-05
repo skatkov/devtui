@@ -1,21 +1,63 @@
-# Mutation testing settings for gooze. Keys left out keep their defaults.
+# gooze.yaml: every key is optional; these are the defaults, unless a comment gives another.
 # Reference: https://gooze.dev/docs/config/
+output: .gooze-reports        # Directory where mutation reports are written.
+no_cache: false               # Disable incremental caching and force a full re-run.
+no_update_check: false        # Disable the check for a newer gooze release.
 
-run:
-  parallel: 2                 # Mutation workers; CI runs two shards with two each.
-  mutation_timeout: 30        # Per-mutation timeout in seconds; the tests take a few.
-  fail_fast: gate             # Stop once a threshold below can no longer be met. CI stops pull requests at the first survivor.
+paths:                        # Path selection settings.
+  exclude: []                 # Regular-expression patterns of files to skip (e.g. '^vendor/').
 
-# Leave out mutants only a test of a log line, a timeout, a flag default or a metric could kill.
-arid:
-  enabled: true
+run:                          # Mutation run settings.
+  parallel: 2                 # Number of concurrent mutation workers.
+  mutation_timeout: 30        # Per-mutation timeout in seconds.
+  mutation_memory: 1024       # Memory limit of a mutation's tests in MiB, all their processes together; above it they are killed and the mutation is reported as a timeout. 0 is no limit. Linux only. Default: 0.
+  mutation_disk: 1024         # Disk space limit of a mutation's tests in MiB, for their temp files and their build; above it they are killed and the mutation is reported as a timeout. 0 is no limit. Default: 0.
+  coverage_profile: ''        # Go coverage profile; mutations on uncovered lines are reported as not_covered without running tests.
+  coverage_conditions: true   # With a coverage profile, also report the mutations of a condition as not_covered when the code it guards never ran: the body of an if or a for statement, or a case clause. false runs them.
+  diff: ''                    # Git ref to diff against; only lines changed since its merge base with HEAD are mutated. Requires git. Empty runs everything.
+  diff_tests: file            # What a changed x_test.go does to a diff run's scope: file puts the whole x.go in scope, since its tests can kill mutants anywhere in it; unchanged does so only when x.go has no changed lines of its own; off keeps every file to its changed lines.
+  mutagens: []                # Mutagens to run (arithmetic, boolean, numbers, comparison, logical, unary, bitwise, increment, assignment, branch, statement, loop); empty runs the default ones, all but branch, statement and loop.
+  workspace: overlay          # How mutants are built: overlay tests them in the project through go test -overlay, without copying it; deep-copy tests them in a per-worker copy of the project, for tests that build the project's code in a subprocess, read its source files or write next to themselves.
+  fail_fast: gate             # When a run stops before testing every mutant: off tests them all; gate stops once a threshold can no longer be met; file skips the rest of a file once it can no longer meet threshold.file; first stops at the first surviving mutant. Untested mutants are tested by the next run.
+  go_cache: isolated          # Where the go command caches the builds of mutants: isolated keeps them in gooze's own cache (gooze/go-build in the user cache directory), which reads GOCACHE but never writes to it; shared writes them to GOCACHE. Without Go 1.24, or with GOCACHEPROG set, gooze uses shared.
+  go_cache_size: 2048         # Size in MB that a run trims gooze's own Go build cache to when it ends, least recently used first; entries used in the last hour are kept.
+  go_cache_prewarm: false     # Build each package's tests once in GOCACHE before its mutants, so their dependencies are cached there. Only with go_cache: isolated.
+  test_flags: []              # Extra go test flags for the tests of every mutant, e.g. -short, -race, -tags=integration or -skip=TestSlow; values after =. Not -json, -count, -vet, -overlay, -c or -o, which gooze sets itself.
 
-# Quality gates; failing one, gooze exits with code 3.
-threshold:
-  total: 85                   # Score of all mutants.
-  average: 90                 # Average of the per-file scores.
-  file: 85                    # Score every file must reach.
-  diff:                       # --diff runs, scored on the lines a change touches: every mutant must be killed.
-    total: 100
-    average: 100
-    file: 100
+mutagen:                      # Per-mutagen settings.
+  comparison:                 # Settings of the comparison mutagen.
+    enum_bounds: false        # Treat the lowest and highest constant of a defined integer type as its bounds, so v == Lowest isn't mutated to v <= Lowest. Only safe when no value of the type is converted from an arbitrary integer.
+
+arid:                         # Arid code: code whose mutants only a test of a log text, a timeout, a flag default or a metric could kill.
+  enabled: true               # Don't mutate arid code, nor the conditions that only guard it. gooze run --ignored lists what is left out.
+  rules: []                   # The arid code to leave out (logging, time, flags, metrics); empty leaves out all of it: logging calls (but those that exit or panic), time values handed to timers, timeouts and deadlines, flag definitions, and metrics and tracing calls.
+  calls: []                   # More calls to treat as arid, as receiver.Function: the receiver is an import path, a package name or the name of a variable or field, and either side may be * (e.g. 'example.com/app/audit.*' or '*.Tracef').
+
+threshold:                    # Quality gates: minimum mutation scores in percent and the most surviving mutants allowed; failing one, gooze exits with code 3. 0 turns a threshold off.
+  total: 100                  # Minimum for the score of all mutations.
+  average: 100                # Minimum for the average of the per-file scores.
+  file: 100                   # Minimum for the score every file must reach.
+  max_survivors: 0            # Most surviving mutants allowed; a --diff run counts the ones on its changed lines, unless threshold.diff.max_survivors sets their own cap.
+  timeouts: survived          # How timed-out mutants count in the score and every gate: survived (not killed) or killed, since a test that hangs on a mutant still detects it.
+  diff:                       # Thresholds for --diff runs, scored on the changed lines; they replace the scores above there.
+    total: 100                # Minimum for the changed lines' score.
+    average: 100              # Minimum for the average of the changed files' scores.
+    file: 100                 # Minimum for the score every changed file must reach.
+    max_survivors: 0          # Most surviving mutants allowed on the changed lines; 0 uses threshold.max_survivors.
+
+report:                       # Report output settings.
+  format: text                # How gooze report view writes surviving mutants: text, github (workflow annotations on the lines, then the text summary), sarif (a SARIF 2.1.0 log for code scanning), codeclimate (a Code Climate JSON report for GitLab Code Quality; gitlab is the same) or metrics (the score and counts as a GitLab metrics report).
+  gate: auto                  # Which scope's thresholds decide exit code 3 in gooze report view and merge: the changed lines of a --diff run (diff), the whole project (total) or neither (none). auto gates every scope shown: the reports' own, or both with gooze report merge --scope diff,total.
+  max_per_file: 0             # Most lines with survivors gooze report view and merge list per file in the text summary and the github annotations, with a count of the rest; 0 lists every line. The other formats, the score and the thresholds take every survivor.
+  oci:                        # How gooze report push packages reports for an OCI registry.
+    # compat: false           # Push reports with only widely accepted media types (an unknown config and an application/tar+gzip layer), for registries such as GitLab's that reject custom ones. Unset, it is on for registry.gitlab.com and the compat_hosts; true or false sets it for every registry.
+    compat_hosts: []          # Registry hosts, and their subdomains, that get compat mode without report.oci.compat (registry.gitlab.com always does).
+
+log:                          # Logging settings.
+  filename: .gooze.log        # Log file path.
+  level: info                 # Log severity: debug, info, warn or error, or a numeric slog level (-4 debug, 0 info, 4 warn, 8 error).
+  verbose: false              # Enable debug-level logging.
+  max_size: 10                # Max log size in MiB before rotation.
+  max_backups: 3              # Number of rotated log files to retain.
+  max_age: 28                 # Days to keep rotated logs.
+  compress: true              # Gzip rotated logs.

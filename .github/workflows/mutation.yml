@@ -85,9 +85,9 @@ jobs:
       - name: Install gooze
         run: GOTOOLCHAIN=go1.27.3 go install gooze.dev/pkg/gooze@v1.8.0
 
-      # Keep main's cached reports next to the shards' fresh ones.
+      # The baseline from main: the cache of unchanged files, and the whole project
+      # that a pull request's changed lines are folded into.
       - name: Restore baseline from main
-        if: github.event_name != 'pull_request'
         run: gooze report pull "$REPORTS_REF" || echo "no baseline yet"
 
       - uses: actions/download-artifact@v4
@@ -95,22 +95,22 @@ jobs:
           path: shard-archives
           pattern: shard_*
           merge-multiple: true
-      - name: Merge shards
+
+      # One command: merges the shards, annotates the survivors and applies the
+      # gates of gooze.yaml. On a pull request it gates the changed lines
+      # (threshold.diff), then the whole project with them folded in (threshold).
+      - name: Merge shards and apply the gates
         run: |
           mkdir -p "$REPORTS_DIR"
           for archive in shard-archives/*.tgz; do
             tar -xzf "$archive" -C "$REPORTS_DIR"
           done
-          gooze report merge -o "$REPORTS_DIR" || [ $? -eq 3 ] # the gates step below decides
-
-      # Surviving mutants as annotations on their lines, also when the gates pass.
-      - name: Report survivors
-        run: gooze report view -o "$REPORTS_DIR" --format github || [ $? -eq 3 ]
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            gooze report merge --scope diff,total --format github
+          else
+            gooze report merge --format github
+          fi
 
       - name: Publish baseline
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         run: gooze report push "$REPORTS_REF"
-
-      # The gates of gooze.yaml: threshold.diff on pull requests, threshold on full runs.
-      - name: Quality gates
-        run: gooze report view -o "$REPORTS_DIR"
