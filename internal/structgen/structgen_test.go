@@ -17,7 +17,7 @@ func TestJSONToGoStruct(t *testing.T) {
 		"type Root struct {\n",
 		"\tAge  int    `json:\"age\"`",
 		"\tName string `json:\"name\"`",
-		"\t// \"key with spaces\" cannot be unmarshalled into a struct field",
+		"\t// \"key with spaces\" cannot be unmarshaled into a struct field",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("expected output to contain %q, got %q", want, got)

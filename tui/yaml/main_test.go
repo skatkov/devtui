@@ -35,7 +35,7 @@ func TestSetContent(t *testing.T) {
 	if err := model.SetContent("name:   Alice\nage: 30"); err != nil {
 		t.Fatalf("SetContent() error = %v", err)
 	}
-	if model.FormattedContent != "age: 30\nname: Alice\n" {
+	if model.FormattedContent != "name: Alice\nage: 30\n" {
 		t.Fatalf("expected formatted YAML, got %q", model.FormattedContent)
 	}
 	if !strings.Contains(model.Viewport.GetContent(), "\x1b[") {

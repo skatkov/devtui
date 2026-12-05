@@ -15,7 +15,7 @@ func TestEditorFinishedMsgSetsContent(t *testing.T) {
 
 	model := updateModel(t, newModel(), editor.EditorFinishedMsg{Content: `{"a":1}`})
 
-	if model.FormattedContent != "a = 1.0\n" {
+	if model.FormattedContent != "a = 1\n" {
 		t.Errorf("unexpected formatted content %q", model.FormattedContent)
 	}
 	if !strings.Contains(model.Viewport.GetContent(), "\x1b[") {

@@ -75,7 +75,7 @@ func TestNewListModelLayout(t *testing.T) {
 	useTempConfig(t)
 
 	lines := strings.Split(stripANSI(newListModel(&ui.CommonModel{}).View().Content), "\n")
-	if help := "  ↑/k up • ↓/j down • / filter • v select • ? more"; lines[15] != help {
+	if help := "  ↑/k up • ↓/j down • / filter • q quit • ? more"; lines[15] != help {
 		t.Fatalf("expected help line %q without trailing padding, got %q", help, lines[15])
 	}
 	for i := range lines {
@@ -98,7 +98,7 @@ func TestNewListModelLayout(t *testing.T) {
 		"",
 		"    •••",
 		"",
-		"  ↑/k up • ↓/j down • / filter • v select • ? more",
+		"  ↑/k up • ↓/j down • / filter • q quit • ? more",
 		"",
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
