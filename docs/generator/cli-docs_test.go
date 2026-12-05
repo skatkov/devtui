@@ -159,6 +159,9 @@ func TestLowerFirst(t *testing.T) {
 		{"two letters", "Ab", "ab"},
 		{"word", "Format", "format"},
 		{"acronym", "JSON tools", "JSON tools"},
+		{"accented word", "Über", "über"},
+		{"accented lower word", "äpfel", "äpfel"},
+		{"wide letters", "中文", "中文"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := lowerFirst(tt.in); got != tt.want {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/cobra/doc"
@@ -146,14 +147,12 @@ func cliDescription(c *cobra.Command) string {
 
 // lowerFirst lowercases the first letter unless the word looks like an acronym.
 func lowerFirst(s string) string {
-	if len(s) < 2 {
+	r := []rune(s)
+	if len(r) < 2 || !unicode.IsLower(r[1]) {
 		return s
 	}
-	// Equivalent: an upper-cased letter never sorts after itself, so >= is ==.
-	if strings.ToUpper(s[:2]) == s[:2] { //gooze:ignore comparison reason="upper case never sorts after its input"
-		return s
-	}
-	return strings.ToLower(s[:1]) + s[1:]
+	r[0] = unicode.ToLower(r[0])
+	return string(r)
 }
 
 // GenerateCLIDocumentation writes a page per root subcommand into sitePath, skipping version.
