@@ -146,7 +146,11 @@ func cliDescription(c *cobra.Command) string {
 
 // lowerFirst lowercases the first letter unless the word looks like an acronym.
 func lowerFirst(s string) string {
-	if len(s) < 2 || strings.ToUpper(s[:2]) == s[:2] {
+	if len(s) < 2 {
+		return s
+	}
+	// Equivalent: an upper-cased letter never sorts after itself, so >= is ==.
+	if strings.ToUpper(s[:2]) == s[:2] { //gooze:ignore comparison reason="upper case never sorts after its input"
 		return s
 	}
 	return strings.ToLower(s[:1]) + s[1:]

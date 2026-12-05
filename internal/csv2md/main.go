@@ -25,13 +25,7 @@ func escapeCell(cell string) string {
 
 // Convert formats data from file or stdin as markdown
 func Convert(header string, records [][]string, aligned bool) []string {
-	// Preallocate result slice to reduce allocations
-	// Size estimate: header (if exists) + empty line + records + separator line
-	resultSize := len(records) + 1 // +1 for the separator after header row
-	if len(header) > 0 {
-		resultSize += 2 // Add 2 for header title and blank line
-	}
-	result := make([]string, 0, resultSize)
+	var result []string
 
 	// add h1 if passed
 	header = strings.Trim(header, "\t\r\n ")
@@ -46,10 +40,7 @@ func Convert(header string, records [][]string, aligned bool) []string {
 	if aligned {
 		for _, row := range records {
 			for col_idx, col := range row {
-				length := len(escapeCell(col))
-				if len(widths) == 0 || widths[col_idx] < length {
-					widths[col_idx] = length
-				}
+				widths[col_idx] = max(widths[col_idx], len(escapeCell(col)))
 			}
 		}
 	}
@@ -73,10 +64,11 @@ func Convert(header string, records [][]string, aligned bool) []string {
 			var sepBuilder strings.Builder
 			sepBuilder.WriteString("| ")
 			for col_idx := range row {
-				if !aligned || widths[col_idx] < 3 {
-					sepBuilder.WriteString("--- | ")
+				if aligned {
+					// A separator needs at least three dashes.
+					sepBuilder.WriteString(strings.Repeat("-", max(widths[col_idx], 3)) + " | ")
 				} else {
-					sepBuilder.WriteString(strings.Repeat("-", widths[col_idx]) + " | ")
+					sepBuilder.WriteString("--- | ")
 				}
 			}
 			result = append(result, sepBuilder.String())

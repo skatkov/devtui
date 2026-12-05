@@ -295,3 +295,55 @@ func TestExtractTUIModulesFindsKeyBindingsOfEveryPager(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveStaleModuleFiles(t *testing.T) {
+	sitePath := t.TempDir()
+	for _, name := range []string{"json.md", "old.md", "notes.txt"} {
+		if err := os.WriteFile(filepath.Join(sitePath, name), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(sitePath, "dir.md"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := removeStaleModuleFiles(sitePath, map[string]bool{"json.md": true}); err != nil {
+		t.Fatalf("removeStaleModuleFiles() error = %v", err)
+	}
+
+	entries, err := os.ReadDir(sitePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	if want := []string{"dir.md", "json.md", "notes.txt"}; !reflect.DeepEqual(names, want) {
+		t.Errorf("left %v, want %v", names, want)
+	}
+}
+
+func TestRemoveStaleModuleFilesMissingDirReturnsError(t *testing.T) {
+	if err := removeStaleModuleFiles(filepath.Join(t.TempDir(), "missing"), nil); err == nil {
+		t.Fatal("expected an error for a missing directory")
+	}
+}
+
+func TestRemoveStaleModuleFilesReturnsRemoveError(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root can remove files from a read-only directory")
+	}
+	sitePath := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sitePath, "old.md"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(sitePath, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(sitePath, 0o755) })
+
+	if err := removeStaleModuleFiles(sitePath, nil); err == nil {
+		t.Fatal("expected the error of removing old.md")
+	}
+}
