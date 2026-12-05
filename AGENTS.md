@@ -55,21 +55,22 @@ only tests what changed since then:
 gooze report pull ghcr.io/skatkov/devtui/gooze-reports:main
 ```
 
-While developing, run one function or one package at a time instead of the whole suite;
-it is much faster:
+After each change, mutation-test only what you changed: for every Go file you edited, run
+gooze on that file and only on the functions you changed in it. A run of one function
+takes seconds, the whole suite minutes.
 
 ```bash
-# Only some functions (matches Name, or Type.Name for methods)
-gooze run --run 'CronModel\.Update' ./tui/cron/
-
-# One package
-gooze run ./tui/cron/...
+# One changed file, only the functions changed in it
+# (--run matches Name, or Type.Name for methods; anchor it with ^ and $)
+gooze run --run '^(Convert|escapeCell)$' ./internal/csv2md/main.go
+gooze run --run '^CronModel\.View$' ./tui/cron/main.go
 
 # Reports of --run and --diff runs are kept apart in .gooze-reports/run
 gooze report view -o .gooze-reports/run
 ```
 
-Before pushing, check the changed lines as CI does:
+Repeat for each changed file until no mutant on your changes survives. Only then check
+all changed lines together, as CI does, before pushing:
 
 ```bash
 gooze run --fail-fast first --diff origin/main ./...
@@ -81,7 +82,10 @@ For each surviving mutant, decide before changing anything:
 - **B) A test is missing.** The behaviour is intended but nothing observes it. Add a test.
 
 If unsure, ask. Don't exclude files or mutants, don't lower thresholds, and don't mock the
-code under test. A mutant that survives because of a real bug is fixed together with a test.
+code under test. Code that only logs, waits or reads a flag default is left out already
+(`arid` in `gooze.yaml`). A mutant no test can kill because it doesn't change behaviour
+is ignored on its line with a reason a reviewer can check:
+`//gooze:ignore comparison reason="len is never negative"`. A mutant that survives because of a real bug is fixed together with a test.
 
 ### Linting & Formatting
 ```bash

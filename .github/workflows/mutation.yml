@@ -41,7 +41,7 @@ jobs:
       # gooze needs Go 1.27.3 to build. setup-go sets GOTOOLCHAIN=local, so pick
       # the toolchain for this one command; the tests still run on the Go above.
       - name: Install gooze
-        run: GOTOOLCHAIN=go1.27.3 go install gooze.dev/pkg/gooze@v1.4.1
+        run: GOTOOLCHAIN=go1.27.3 go install gooze.dev/pkg/gooze@v1.8.0
 
       # Full runs reuse main's results, so only changed files are tested again.
       - name: Restore baseline from main
@@ -83,7 +83,7 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
       - name: Install gooze
-        run: GOTOOLCHAIN=go1.27.3 go install gooze.dev/pkg/gooze@v1.4.1
+        run: GOTOOLCHAIN=go1.27.3 go install gooze.dev/pkg/gooze@v1.8.0
 
       # Keep main's cached reports next to the shards' fresh ones.
       - name: Restore baseline from main
