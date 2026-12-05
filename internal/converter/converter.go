@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"time"
 
 	"github.com/clbanning/mxj/v2"
@@ -98,9 +97,9 @@ func yamlValuesForTOML(v any) any {
 	case time.Time:
 		return value.Format(time.RFC3339Nano)
 	case uint64:
-		if value > math.MaxInt64 {
-			return float64(value)
-		}
+		// YAML decodes an integer as uint64 only when it is above math.MaxInt64,
+		// which TOML integers can't hold.
+		return float64(value)
 	case map[string]any:
 		for key, item := range value {
 			value[key] = yamlValuesForTOML(item)

@@ -194,3 +194,12 @@ func TestXMLHasElement(t *testing.T) {
 		})
 	}
 }
+
+func TestYAMLToTOMLWritesIntegersAboveInt64AsFloats(t *testing.T) {
+	t.Parallel()
+
+	const want = "id = 18446744073709552000.0\n"
+	if got, err := YAMLToTOML("id: 18446744073709551615\n"); err != nil || got != want {
+		t.Errorf("YAMLToTOML() = %q, %v; want %q", got, err, want)
+	}
+}

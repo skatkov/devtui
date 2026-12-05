@@ -137,3 +137,33 @@ func TestGenerateCLIDocumentation(t *testing.T) {
 		}
 	}
 }
+
+func TestCLIDescription(t *testing.T) {
+	for _, tt := range []struct{ name, short, want string }{
+		{"no short", "", "devtui demo: run demo from the command line. Usage, flags and examples for piping and scripts."},
+		{"sentence", "Format JSON.", "devtui demo: format JSON from the command line. Usage, flags and examples for piping and scripts."},
+		{"acronym", "JSON formatter", "devtui demo: JSON formatter from the command line. Usage, flags and examples for piping and scripts."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := cliDescription(&cobra.Command{Use: "demo", Short: tt.short}); got != tt.want {
+				t.Errorf("cliDescription() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLowerFirst(t *testing.T) {
+	for _, tt := range []struct{ name, in, want string }{
+		{"empty", "", ""},
+		{"one letter", "A", "A"},
+		{"two letters", "Ab", "ab"},
+		{"word", "Format", "format"},
+		{"acronym", "JSON tools", "JSON tools"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := lowerFirst(tt.in); got != tt.want {
+				t.Errorf("lowerFirst(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
