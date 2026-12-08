@@ -26,6 +26,10 @@ golangci-lint run
 description = "Run Gooze mutation tests on changed lines against origin/main"
 run = 'gooze run --fail-fast first --diff "${GOOZE_DIFF:-origin/main}" ./...'
 
+[tasks."gooze:all"]
+description = "Run Gooze mutation tests across the whole module"
+run = "gooze run ./..."
+
 [tasks.docs]
 description = "Generate CLI and TUI documentation"
 dir = "docs"
