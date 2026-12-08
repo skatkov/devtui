@@ -1,2 +1,36 @@
+[settings]
+idiomatic_version_file_enable_tools = ["go"]
+
 [tools]
-go = "1.25.4"
+golangci-lint = "latest"
+# GoReleaser 2.18.0's Linux x86 attestation has an incompatible signer identity: https://github.com/goreleaser/goreleaser/issues/6814
+goreleaser = "2.17.1"
+"go:gooze.dev/pkg/gooze" = "v1.8.0"
+
+[tasks.build]
+description = "Build the project"
+run = "go build -v ./..."
+
+[tasks.test]
+description = "Run tests with race detection"
+run = "go test -v -failfast -race ./..."
+
+[tasks.lint]
+description = "Run go vet and golangci-lint"
+run = '''
+go vet ./...
+golangci-lint run
+'''
+
+[tasks.gooze]
+description = "Run Gooze mutation tests on changed lines against origin/main"
+run = 'gooze run --fail-fast first --diff "${GOOZE_DIFF:-origin/main}" ./...'
+
+[tasks.docs]
+description = "Generate CLI and TUI documentation"
+dir = "docs"
+run = "go run *.go"
+
+[tasks.ci]
+description = "Run build, lint, test, and mutation checks"
+depends = ["build", "lint", "test", "gooze"]
