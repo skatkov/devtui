@@ -156,10 +156,9 @@ func keepTOMLFloats(v, typed any) any {
 		}
 	case []any:
 		typedSlice, _ := typed.([]any)
+		// v is the JSON round trip of typed, so both arrays have the same length.
 		for i, item := range value {
-			if i < len(typedSlice) {
-				value[i] = keepTOMLFloats(item, typedSlice[i])
-			}
+			value[i] = keepTOMLFloats(item, typedSlice[i])
 		}
 	}
 	return v
