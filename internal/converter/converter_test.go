@@ -65,7 +65,7 @@ func TestConvertersRejectOutOfRangeNumbers(t *testing.T) {
 func TestTOMLToYAMLKeepsNumericTypes(t *testing.T) {
 	t.Parallel()
 
-	out, err := TOMLToYAML("ratio = 1000000.0\nid = 9007199254740993\n")
+	out, err := TOMLToYAML("ratio = 1000000.0\nid = 9007199254740993\nsteps = [0.5, 1000000.0]\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +79,9 @@ func TestTOMLToYAMLKeepsNumericTypes(t *testing.T) {
 	}
 	if id, ok := got["id"].(int); !ok || id != 9007199254740993 {
 		t.Errorf("id = %#v, want int 9007199254740993 (output %q)", got["id"], out)
+	}
+	if steps, ok := got["steps"].([]any); !ok || len(steps) != 2 || steps[1] != 1000000.0 {
+		t.Errorf("steps = %#v, want [0.5 1000000.0] as floats (output %q)", got["steps"], out)
 	}
 }
 
