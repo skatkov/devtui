@@ -260,3 +260,37 @@ func TestYAMLToTOMLWritesIntegersAboveInt64AsFloats(t *testing.T) {
 		t.Errorf("YAMLToTOML() = %q, %v; want %q", got, err, want)
 	}
 }
+
+func TestJSONToYAMLKeepsUnsignedIntegersAndFloats(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToYAML(`{"id":18446744073709551615,"ratio":1.5}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"id: 18446744073709551615", "ratio: 1.5"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("JSONToYAML() = %q, want it to contain %q", out, want)
+		}
+	}
+}
+
+func TestJSONToXMLTopLevelArray(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToXML(`[1700000000000]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "<object>1700000000000</object>") {
+		t.Errorf("JSONToXML() = %q, want <object>1700000000000</object>", out)
+	}
+}
+
+func TestJSONToXMLScalarReturnsError(t *testing.T) {
+	t.Parallel()
+
+	if out, err := JSONToXML(`123`); err == nil {
+		t.Errorf("JSONToXML() = %q, want error", out)
+	}
+}
