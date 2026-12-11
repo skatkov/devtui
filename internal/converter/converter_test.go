@@ -3,6 +3,8 @@ package converter
 import (
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func TestJSONToXMLInvalidElementName(t *testing.T) {
@@ -25,6 +27,61 @@ func TestJSONToXMLEscapesText(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("JSONToXML() = %q, want it to contain %q", out, want)
 		}
+	}
+}
+
+func TestConvertersKeepLargeIntegers(t *testing.T) {
+	t.Parallel()
+
+	for name, convert := range map[string]func(string) (string, error){
+		"JSONToYAML": JSONToYAML,
+		"JSONToXML":  JSONToXML,
+	} {
+		out, err := convert(`{"ts":1700000000000}`)
+		if err != nil {
+			t.Fatalf("%s() error = %v", name, err)
+		}
+		if !strings.Contains(out, "1700000000000") {
+			t.Errorf("%s() = %q, want 1700000000000", name, out)
+		}
+	}
+}
+
+func TestConvertersRejectOutOfRangeNumbers(t *testing.T) {
+	t.Parallel()
+
+	for name, convert := range map[string]func(string) (string, error){
+		"JSONToYAML": JSONToYAML,
+		"JSONToXML":  JSONToXML,
+	} {
+		for _, input := range []string{`{"value":1e400}`, `{"a":{"b":[1,-1e400]}}`, `[[1e400]]`} {
+			if out, err := convert(input); err == nil {
+				t.Errorf("%s(%q) = %q, want error", name, input, out)
+			}
+		}
+	}
+}
+
+func TestTOMLToYAMLKeepsNumericTypes(t *testing.T) {
+	t.Parallel()
+
+	out, err := TOMLToYAML("ratio = 1000000.0\nid = 9007199254740993\nsteps = [0.5, 1000000.0]\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got map[string]any
+	if err := yaml.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if ratio, ok := got["ratio"].(float64); !ok || ratio != 1000000 {
+		t.Errorf("ratio = %#v, want float64 1000000 (output %q)", got["ratio"], out)
+	}
+	if id, ok := got["id"].(int); !ok || id != 9007199254740993 {
+		t.Errorf("id = %#v, want int 9007199254740993 (output %q)", got["id"], out)
+	}
+	if steps, ok := got["steps"].([]any); !ok || len(steps) != 2 || steps[1] != 1000000.0 {
+		t.Errorf("steps = %#v, want [0.5 1000000.0] as floats (output %q)", got["steps"], out)
 	}
 }
 
@@ -201,5 +258,39 @@ func TestYAMLToTOMLWritesIntegersAboveInt64AsFloats(t *testing.T) {
 	const want = "id = 18446744073709552000.0\n"
 	if got, err := YAMLToTOML("id: 18446744073709551615\n"); err != nil || got != want {
 		t.Errorf("YAMLToTOML() = %q, %v; want %q", got, err, want)
+	}
+}
+
+func TestJSONToYAMLKeepsUnsignedIntegersAndFloats(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToYAML(`{"id":18446744073709551615,"ratio":1.5}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"id: 18446744073709551615", "ratio: 1.5"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("JSONToYAML() = %q, want it to contain %q", out, want)
+		}
+	}
+}
+
+func TestJSONToXMLTopLevelArray(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToXML(`[1700000000000]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "<object>1700000000000</object>") {
+		t.Errorf("JSONToXML() = %q, want <object>1700000000000</object>", out)
+	}
+}
+
+func TestJSONToXMLScalarReturnsError(t *testing.T) {
+	t.Parallel()
+
+	if out, err := JSONToXML(`123`); err == nil {
+		t.Errorf("JSONToXML() = %q, want error", out)
 	}
 }
