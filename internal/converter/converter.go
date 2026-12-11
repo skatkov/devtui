@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"time"
 
 	"github.com/clbanning/mxj/v2"
@@ -42,16 +43,15 @@ func JSONToYAML(jsonContent string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
+	data, err = mapNumbers(data, yamlNumber)
+	if err != nil {
+		return "", fmt.Errorf("JSON parsing error: %w", err)
+	}
 
 	return encodeYAML(data)
 }
 
 func encodeYAML(data any) (string, error) {
-	data, err := mapNumbers(data, yamlNumber)
-	if err != nil {
-		return "", fmt.Errorf("JSON parsing error: %w", err)
-	}
-
 	var buf bytes.Buffer
 	encoder := yaml.NewEncoder(&buf)
 	if err := encoder.Encode(data); err != nil {
@@ -124,10 +124,13 @@ func mapNumbers(v any, fn func(json.Number) (any, error)) (any, error) {
 	return v, nil
 }
 
-// yamlNumber keeps integers as int64, so YAML gets 1700000000000 rather than 1.7e+12.
+// yamlNumber keeps integers as int64 or uint64, so YAML gets 1700000000000 rather than 1.7e+12.
 func yamlNumber(n json.Number) (any, error) {
 	if i, err := n.Int64(); err == nil {
 		return i, nil
+	}
+	if u, err := strconv.ParseUint(string(n), 10, 64); err == nil {
+		return u, nil
 	}
 	return n.Float64()
 }
@@ -141,32 +144,9 @@ func xmlNumber(n json.Number) (any, error) {
 	return n, nil
 }
 
-// keepTOMLFloats turns numbers back into floats where TOML had a float,
-// since the JSON round trip writes 1000000.0 as 1000000.
-func keepTOMLFloats(v, typed any) any {
-	switch value := v.(type) {
-	case json.Number:
-		if f, ok := typed.(float64); ok {
-			return f
-		}
-	case map[string]any:
-		typedMap, _ := typed.(map[string]any)
-		for key, item := range value {
-			value[key] = keepTOMLFloats(item, typedMap[key])
-		}
-	case []any:
-		typedSlice, _ := typed.([]any)
-		// v is the JSON round trip of typed, so both arrays have the same length.
-		for i, item := range value {
-			value[i] = keepTOMLFloats(item, typedSlice[i])
-		}
-	}
-	return v
-}
-
-// yamlValuesForTOML keeps the numeric types YAML decoded and turns the rest
-// into what the JSON round trip used to give.
-func yamlValuesForTOML(v any) any {
+// jsonRoundTripValues keeps the numeric types as decoded and turns the rest
+// into what a JSON round trip gives.
+func jsonRoundTripValues(v any) any {
 	switch value := v.(type) {
 	case time.Time:
 		return value.Format(time.RFC3339Nano)
@@ -176,11 +156,11 @@ func yamlValuesForTOML(v any) any {
 		return float64(value)
 	case map[string]any:
 		for key, item := range value {
-			value[key] = yamlValuesForTOML(item)
+			value[key] = jsonRoundTripValues(item)
 		}
 	case []any:
 		for i, item := range value {
-			value[i] = yamlValuesForTOML(item)
+			value[i] = jsonRoundTripValues(item)
 		}
 	}
 	return v
@@ -296,7 +276,7 @@ func YAMLToTOML(yamlContent string) (string, error) {
 
 	var buf bytes.Buffer
 	encoder := toml.NewEncoder(&buf)
-	if err := encoder.Encode(yamlValuesForTOML(data)); err != nil {
+	if err := encoder.Encode(jsonRoundTripValues(data)); err != nil {
 		return "", fmt.Errorf("TOML encoding error: %w", err)
 	}
 
@@ -310,20 +290,15 @@ func YAMLToTOML(yamlContent string) (string, error) {
 }
 
 func TOMLToYAML(tomlContent string) (string, error) {
-	var typed any
-	if err := toml.Unmarshal([]byte(tomlContent), &typed); err != nil {
+	var data any
+	if err := toml.Unmarshal([]byte(tomlContent), &data); err != nil {
 		return "", fmt.Errorf("TOML parsing error: %w", err)
 	}
 
-	jsonStr, err := TOMLToJSON(tomlContent)
-	if err != nil {
-		return "", err
+	// Reject what TOMLToJSON rejects (NaN, Inf).
+	if _, err := json.Marshal(data); err != nil {
+		return "", fmt.Errorf("JSON encoding error: %w", err)
 	}
 
-	data, err := decodeJSONNumbers(jsonStr)
-	if err != nil {
-		return "", fmt.Errorf("JSON parsing error: %w", err)
-	}
-
-	return encodeYAML(keepTOMLFloats(data, typed))
+	return encodeYAML(jsonRoundTripValues(data))
 }
