@@ -129,7 +129,7 @@ func yamlNumber(n json.Number) (any, error) {
 	if i, err := n.Int64(); err == nil {
 		return i, nil
 	}
-	if u, err := strconv.ParseUint(string(n), 10, 64); err == nil {
+	if u, err := strconv.ParseUint(string(n), 10, 64); err == nil { //gooze:ignore numbers reason="json.Number is valid JSON, so base 0 parses it the same as base 10"
 		return u, nil
 	}
 	return n.Float64()
