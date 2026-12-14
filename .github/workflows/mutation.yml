@@ -90,7 +90,7 @@ jobs:
       - name: Restore baseline from main
         run: gooze report pull "$REPORTS_REF" || echo "no baseline yet"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: shard-archives
           pattern: shard_*
