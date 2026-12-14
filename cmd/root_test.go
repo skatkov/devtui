@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -127,7 +128,9 @@ func executeDevtui(t *testing.T, args ...string) int {
 
 	cmd := GetRootCmd()
 	helpFunc := cmd.HelpFunc()
-	commands := cmd.Commands()
+	// Clone the slice: Cobra's Commands() returns its internal slice, which fang
+	// mutates and re-sorts in place when adding commands like man/completion.
+	commands := slices.Clone(cmd.Commands())
 	t.Cleanup(func() {
 		cmd.SetHelpFunc(helpFunc)
 		cmd.ResetCommands()
