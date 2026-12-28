@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"time"
 
 	"github.com/clbanning/mxj/v2"
@@ -43,12 +42,8 @@ func JSONToYAML(jsonContent string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
-	data, err = mapNumbers(data, yamlNumber)
-	if err != nil {
-		return "", fmt.Errorf("JSON parsing error: %w", err)
-	}
 
-	out, err := yaml.Marshal(data)
+	out, err := yaml.Marshal(jsonNumbersForYAML(data))
 	if err != nil {
 		return "", fmt.Errorf("YAML encoding error: %w", err)
 	}
@@ -95,40 +90,22 @@ func decodeJSONNumbers(content string) (any, error) {
 	return v, nil
 }
 
-// mapNumbers replaces every json.Number in v, nested ones included, with fn's result.
-func mapNumbers(v any, fn func(json.Number) (any, error)) (any, error) {
+// jsonNumbersForYAML wraps json.Number as a plain YAML scalar so large integers
+// stay exact instead of turning into float64 scientific notation.
+func jsonNumbersForYAML(v any) any {
 	switch value := v.(type) {
 	case json.Number:
-		return fn(value)
+		return &yaml.Node{Kind: yaml.ScalarNode, Value: string(value)}
 	case map[string]any:
 		for key, item := range value {
-			n, err := mapNumbers(item, fn)
-			if err != nil {
-				return nil, err
-			}
-			value[key] = n
+			value[key] = jsonNumbersForYAML(item)
 		}
 	case []any:
 		for i, item := range value {
-			n, err := mapNumbers(item, fn)
-			if err != nil {
-				return nil, err
-			}
-			value[i] = n
+			value[i] = jsonNumbersForYAML(item)
 		}
 	}
-	return v, nil
-}
-
-// yamlNumber keeps integers as int64 or uint64, so YAML gets 1700000000000 rather than 1.7e+12.
-func yamlNumber(n json.Number) (any, error) {
-	if i, err := n.Int64(); err == nil {
-		return i, nil
-	}
-	if u, err := strconv.ParseUint(string(n), 10, 64); err == nil { //gooze:ignore numbers reason="json.Number is valid JSON, so base 0 parses it the same as base 10"
-		return u, nil
-	}
-	return n.Float64()
+	return v
 }
 
 // yamlValuesForTOML keeps the numeric types YAML decoded and turns the rest
