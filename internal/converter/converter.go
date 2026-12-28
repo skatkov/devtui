@@ -78,13 +78,14 @@ func TOMLToJSON(tomlContent string) (string, error) {
 // decodeJSONNumbers decodes JSON with numbers kept as json.Number, so integers
 // stay integers (encoding/json would make every number a float64).
 func decodeJSONNumbers(content string) (any, error) {
-	// Unmarshal checks the whole input, so trailing data is still rejected.
-	var raw json.RawMessage
-	if err := json.Unmarshal([]byte(content), &raw); err != nil {
+	// Unmarshal checks the whole input, including trailing data and out-of-range numbers.
+	data := []byte(content)
+	var check any
+	if err := json.Unmarshal(data, &check); err != nil {
 		return nil, err
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 
 	var v any
@@ -128,15 +129,6 @@ func yamlNumber(n json.Number) (any, error) {
 		return u, nil
 	}
 	return n.Float64()
-}
-
-// xmlNumber keeps the number as written, but rejects one out of float64 range
-// (such as 1e400) as encoding/json does.
-func xmlNumber(n json.Number) (any, error) {
-	if _, err := n.Float64(); err != nil {
-		return nil, err
-	}
-	return n, nil
 }
 
 // yamlValuesForTOML keeps the numeric types YAML decoded and turns the rest
@@ -201,10 +193,6 @@ func XMLToJSON(xmlContent string) (string, error) {
 func JSONToXML(jsonContent string) (string, error) {
 	// Keep numbers as written; as float64, 1700000000000 is written as 1.7e+12.
 	data, err := decodeJSONNumbers(jsonContent)
-	if err != nil {
-		return "", fmt.Errorf("JSON parsing error: %w", err)
-	}
-	data, err = mapNumbers(data, xmlNumber)
 	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
