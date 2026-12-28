@@ -4,8 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"gopkg.in/yaml.v3"
 )
 
 func addYAMLSeedsFromFiles(f *testing.F, fileNames ...string) {
@@ -36,8 +34,7 @@ func FuzzFormatYAML(f *testing.F) {
 			return
 		}
 
-		var data any
-		if err := yaml.Unmarshal([]byte(output), &data); err != nil {
+		if _, err := decodeAll[any](output); err != nil {
 			t.Fatalf("Format returned invalid YAML: %v", err)
 		}
 	})
