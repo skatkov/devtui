@@ -48,17 +48,12 @@ func JSONToYAML(jsonContent string) (string, error) {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
 
-	return encodeYAML(data)
-}
-
-func encodeYAML(data any) (string, error) {
-	var buf bytes.Buffer
-	encoder := yaml.NewEncoder(&buf)
-	if err := encoder.Encode(data); err != nil {
+	out, err := yaml.Marshal(data)
+	if err != nil {
 		return "", fmt.Errorf("YAML encoding error: %w", err)
 	}
 
-	return buf.String(), nil
+	return string(out), nil
 }
 
 func TOMLToJSON(tomlContent string) (string, error) {
