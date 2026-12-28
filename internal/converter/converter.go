@@ -144,9 +144,9 @@ func xmlNumber(n json.Number) (any, error) {
 	return n, nil
 }
 
-// jsonRoundTripValues keeps the numeric types as decoded and turns the rest
-// into what a JSON round trip gives.
-func jsonRoundTripValues(v any) any {
+// yamlValuesForTOML keeps the numeric types YAML decoded and turns the rest
+// into what the JSON round trip used to give.
+func yamlValuesForTOML(v any) any {
 	switch value := v.(type) {
 	case time.Time:
 		return value.Format(time.RFC3339Nano)
@@ -156,11 +156,11 @@ func jsonRoundTripValues(v any) any {
 		return float64(value)
 	case map[string]any:
 		for key, item := range value {
-			value[key] = jsonRoundTripValues(item)
+			value[key] = yamlValuesForTOML(item)
 		}
 	case []any:
 		for i, item := range value {
-			value[i] = jsonRoundTripValues(item)
+			value[i] = yamlValuesForTOML(item)
 		}
 	}
 	return v
@@ -276,7 +276,7 @@ func YAMLToTOML(yamlContent string) (string, error) {
 
 	var buf bytes.Buffer
 	encoder := toml.NewEncoder(&buf)
-	if err := encoder.Encode(jsonRoundTripValues(data)); err != nil {
+	if err := encoder.Encode(yamlValuesForTOML(data)); err != nil {
 		return "", fmt.Errorf("TOML encoding error: %w", err)
 	}
 
