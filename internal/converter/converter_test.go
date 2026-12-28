@@ -209,7 +209,7 @@ func TestYAMLToTOMLWritesIntegersAboveInt64AsFloats(t *testing.T) {
 func TestTOMLToYAMLKeepsScalarTypes(t *testing.T) {
 	t.Parallel()
 
-	out, err := TOMLToYAML("values = [9007199254740993, 1000000.0, 1.0, 2026-11-20, 2026-11-20T12:00:00Z]")
+	out, err := TOMLToYAML("values = [9007199254740993, 1000000.0, 1.0, 1.5, 2026-11-20, 2026-11-20T12:00:00Z]")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,6 +224,7 @@ func TestTOMLToYAMLKeepsScalarTypes(t *testing.T) {
 		{"!!int", "9007199254740993"},
 		{"!!float", "1.0e+06"},
 		{"!!float", "1.0"},
+		{"!!float", "1.5"},
 		{"!!str", "2026-11-20"},
 		{"!!str", "2026-11-20T12:00:00Z"},
 	}
@@ -240,7 +241,7 @@ func TestTOMLToYAMLKeepsScalarTypes(t *testing.T) {
 func TestTOMLToYAMLRejectsNonFiniteNumbers(t *testing.T) {
 	t.Parallel()
 
-	for _, input := range []string{"value = inf", "values = [nan]"} {
+	for _, input := range []string{"value = inf", "value = -inf", "values = [nan]"} {
 		if out, err := TOMLToYAML(input); err == nil {
 			t.Errorf("TOMLToYAML(%q) = %q, want error", input, out)
 		}

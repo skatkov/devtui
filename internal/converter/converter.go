@@ -245,8 +245,7 @@ func tomlValuesForYAML(v any) (any, error) {
 	switch value := v.(type) {
 	case time.Time:
 		// Keep offset date-times as strings, just like the local date/time types.
-		text, err := value.MarshalText()
-		return string(text), err
+		return value.Format(time.RFC3339Nano), nil
 	case float64:
 		if math.IsInf(value, 0) || math.IsNaN(value) {
 			return nil, fmt.Errorf("non-finite number: %v", value)
