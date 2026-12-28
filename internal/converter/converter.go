@@ -38,19 +38,17 @@ func YAMLToJSON(yamlContent string) (string, error) {
 }
 
 func JSONToYAML(jsonContent string) (string, error) {
-	var data any
-
-	if err := json.Unmarshal([]byte(jsonContent), &data); err != nil {
+	data, err := decodeJSONNumbers(jsonContent)
+	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := yaml.NewEncoder(&buf)
-	if err := encoder.Encode(data); err != nil {
+	out, err := yaml.Marshal(jsonNumbersForYAML(data))
+	if err != nil {
 		return "", fmt.Errorf("YAML encoding error: %w", err)
 	}
 
-	return buf.String(), nil
+	return string(out), nil
 }
 
 func TOMLToJSON(tomlContent string) (string, error) {
@@ -72,15 +70,17 @@ func TOMLToJSON(tomlContent string) (string, error) {
 	return buf.String(), nil
 }
 
-// decodeJSONForTOML keeps integers as integers: TOML has separate integer and float types.
-func decodeJSONForTOML(content string) (any, error) {
-	// Unmarshal checks the whole input, so trailing data is still rejected.
-	var raw json.RawMessage
-	if err := json.Unmarshal([]byte(content), &raw); err != nil {
+// decodeJSONNumbers decodes JSON with numbers kept as json.Number, so integers
+// stay integers (encoding/json would make every number a float64).
+func decodeJSONNumbers(content string) (any, error) {
+	// Unmarshal checks the whole input, including trailing data and out-of-range numbers.
+	data := []byte(content)
+	var check any
+	if err := json.Unmarshal(data, &check); err != nil {
 		return nil, err
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 
 	var v any
@@ -88,6 +88,24 @@ func decodeJSONForTOML(content string) (any, error) {
 		return nil, err
 	}
 	return v, nil
+}
+
+// jsonNumbersForYAML wraps json.Number as a plain YAML scalar so large integers
+// stay exact instead of turning into float64 scientific notation.
+func jsonNumbersForYAML(v any) any {
+	switch value := v.(type) {
+	case json.Number:
+		return &yaml.Node{Kind: yaml.ScalarNode, Value: string(value)}
+	case map[string]any:
+		for key, item := range value {
+			value[key] = jsonNumbersForYAML(item)
+		}
+	case []any:
+		for i, item := range value {
+			value[i] = jsonNumbersForYAML(item)
+		}
+	}
+	return v
 }
 
 // yamlValuesForTOML keeps the numeric types YAML decoded and turns the rest
@@ -113,7 +131,7 @@ func yamlValuesForTOML(v any) any {
 }
 
 func JSONToTOML(jsonContent string) (string, error) {
-	v, err := decodeJSONForTOML(jsonContent)
+	v, err := decodeJSONNumbers(jsonContent)
 	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
@@ -150,9 +168,21 @@ func XMLToJSON(xmlContent string) (string, error) {
 }
 
 func JSONToXML(jsonContent string) (string, error) {
-	mv, err := mxj.NewMapJson([]byte(jsonContent))
+	// Keep numbers as written; as float64, 1700000000000 is written as 1.7e+12.
+	data, err := decodeJSONNumbers(jsonContent)
 	if err != nil {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
+	}
+
+	var mv mxj.Map
+	switch value := data.(type) {
+	case map[string]any:
+		mv = value
+	case []any:
+		// Same root key mxj.NewMapJson gives a top-level array.
+		mv = mxj.Map{"object": value}
+	default:
+		return "", errors.New("JSON parsing error: expected an object or array")
 	}
 
 	xmlBytes, err := mv.XmlIndent("", "  ")

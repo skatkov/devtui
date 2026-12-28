@@ -28,6 +28,38 @@ func TestJSONToXMLEscapesText(t *testing.T) {
 	}
 }
 
+func TestConvertersKeepLargeIntegers(t *testing.T) {
+	t.Parallel()
+
+	for name, convert := range map[string]func(string) (string, error){
+		"JSONToYAML": JSONToYAML,
+		"JSONToXML":  JSONToXML,
+	} {
+		out, err := convert(`{"ts":1700000000000}`)
+		if err != nil {
+			t.Fatalf("%s() error = %v", name, err)
+		}
+		if !strings.Contains(out, "1700000000000") {
+			t.Errorf("%s() = %q, want 1700000000000", name, out)
+		}
+	}
+}
+
+func TestConvertersRejectOutOfRangeNumbers(t *testing.T) {
+	t.Parallel()
+
+	for name, convert := range map[string]func(string) (string, error){
+		"JSONToYAML": JSONToYAML,
+		"JSONToXML":  JSONToXML,
+	} {
+		for _, input := range []string{`{"value":1e400}`, `{"a":{"b":[1,-1e400]}}`, `[[1e400]]`} {
+			if out, err := convert(input); err == nil {
+				t.Errorf("%s(%q) = %q, want error", name, input, out)
+			}
+		}
+	}
+}
+
 func TestJSONToTOMLTopLevelArrayReturnsError(t *testing.T) {
 	t.Parallel()
 
@@ -201,5 +233,39 @@ func TestYAMLToTOMLWritesIntegersAboveInt64AsFloats(t *testing.T) {
 	const want = "id = 18446744073709552000.0\n"
 	if got, err := YAMLToTOML("id: 18446744073709551615\n"); err != nil || got != want {
 		t.Errorf("YAMLToTOML() = %q, %v; want %q", got, err, want)
+	}
+}
+
+func TestJSONToYAMLKeepsUnsignedIntegersAndFloats(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToYAML(`{"id":18446744073709551615,"ratio":1.5}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"id: 18446744073709551615", "ratio: 1.5"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("JSONToYAML() = %q, want it to contain %q", out, want)
+		}
+	}
+}
+
+func TestJSONToXMLTopLevelArray(t *testing.T) {
+	t.Parallel()
+
+	out, err := JSONToXML(`[1700000000000]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "<object>1700000000000</object>") {
+		t.Errorf("JSONToXML() = %q, want <object>1700000000000</object>", out)
+	}
+}
+
+func TestJSONToXMLScalarReturnsError(t *testing.T) {
+	t.Parallel()
+
+	if out, err := JSONToXML(`123`); err == nil {
+		t.Errorf("JSONToXML() = %q, want error", out)
 	}
 }
