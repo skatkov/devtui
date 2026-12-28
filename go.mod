@@ -1,6 +1,6 @@
 module github.com/skatkov/devtui
 
-go 1.26.7
+go 1.27
 
 require (
 	charm.land/bubbles/v2 v2.2.2
@@ -8,7 +8,7 @@ require (
 	charm.land/fang/v2 v2.1.0
 	charm.land/huh/v2 v2.0.3
 	charm.land/lipgloss/v2 v2.1.1
-	github.com/RealAlexandreAI/json-repair v0.0.19
+	github.com/RealAlexandreAI/json-repair v0.0.20
 	github.com/adrg/xdg v0.5.3
 	github.com/alecthomas/chroma v0.10.0
 	github.com/charmbracelet/glamour v1.0.1
@@ -22,7 +22,7 @@ require (
 	github.com/jacoelho/banking v1.13.0
 	github.com/lnquy/cron v1.1.1
 	github.com/mattn/go-isatty v0.0.24
-	github.com/mattn/go-runewidth v0.0.33
+	github.com/mattn/go-runewidth v0.0.34
 	github.com/muesli/ansi v0.0.0-20230316100256-276c6243b2f6
 	github.com/muesli/reflow v0.3.0
 	github.com/pelletier/go-toml/v2 v2.4.3
