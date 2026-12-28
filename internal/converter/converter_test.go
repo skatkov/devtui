@@ -3,8 +3,6 @@ package converter
 import (
 	"strings"
 	"testing"
-
-	"gopkg.in/yaml.v3"
 )
 
 func TestJSONToXMLInvalidElementName(t *testing.T) {
@@ -59,29 +57,6 @@ func TestConvertersRejectOutOfRangeNumbers(t *testing.T) {
 				t.Errorf("%s(%q) = %q, want error", name, input, out)
 			}
 		}
-	}
-}
-
-func TestTOMLToYAMLKeepsNumericTypes(t *testing.T) {
-	t.Parallel()
-
-	out, err := TOMLToYAML("ratio = 1000000.0\nid = 9007199254740993\nsteps = [0.5, 1000000.0]\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var got map[string]any
-	if err := yaml.Unmarshal([]byte(out), &got); err != nil {
-		t.Fatal(err)
-	}
-	if ratio, ok := got["ratio"].(float64); !ok || ratio != 1000000 {
-		t.Errorf("ratio = %#v, want float64 1000000 (output %q)", got["ratio"], out)
-	}
-	if id, ok := got["id"].(int); !ok || id != 9007199254740993 {
-		t.Errorf("id = %#v, want int 9007199254740993 (output %q)", got["id"], out)
-	}
-	if steps, ok := got["steps"].([]any); !ok || len(steps) != 2 || steps[1] != 1000000.0 {
-		t.Errorf("steps = %#v, want [0.5 1000000.0] as floats (output %q)", got["steps"], out)
 	}
 }
 

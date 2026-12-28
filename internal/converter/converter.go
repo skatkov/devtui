@@ -290,15 +290,10 @@ func YAMLToTOML(yamlContent string) (string, error) {
 }
 
 func TOMLToYAML(tomlContent string) (string, error) {
-	var data any
-	if err := toml.Unmarshal([]byte(tomlContent), &data); err != nil {
-		return "", fmt.Errorf("TOML parsing error: %w", err)
+	jsonStr, err := TOMLToJSON(tomlContent)
+	if err != nil {
+		return "", err
 	}
 
-	// Reject what TOMLToJSON rejects (NaN, Inf).
-	if _, err := json.Marshal(data); err != nil {
-		return "", fmt.Errorf("JSON encoding error: %w", err)
-	}
-
-	return encodeYAML(jsonRoundTripValues(data))
+	return JSONToYAML(jsonStr)
 }
