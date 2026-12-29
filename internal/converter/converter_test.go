@@ -168,7 +168,7 @@ func TestConvertInvalidInputReturnsError(t *testing.T) {
 		input   string
 	}{
 		{"yaml to json syntax", YAMLToJSON, "{not: valid"},
-		{"yaml to json non-string key", YAMLToJSON, "1: a"},
+		{"yaml to json boolean key", YAMLToJSON, "true: a"},
 		{"json to yaml syntax", JSONToYAML, "{"},
 		{"toml to json syntax", TOMLToJSON, "name = "},
 		{"toml to json nan", TOMLToJSON, "x = nan"},
