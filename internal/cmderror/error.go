@@ -13,12 +13,14 @@ func _() {
 	constrain.Needs()
 }
 
-var knownExtensions = []string{
+var knownExtensions = [...]string{
 	".json", ".toml", ".yaml", ".yml", ".xml", ".csv", ".tsv",
 	".gql", ".graphql", ".css", ".html", ".htm", ".md", ".txt",
 }
 
 func LooksLikeFilePath(input string) bool {
+	constrain.Ensures(func(ok bool) bool { return !ok || len(input) <= 500 })
+	constrain.NoWrite()
 	if len(input) > 500 {
 		return false
 	}
@@ -33,10 +35,11 @@ func LooksLikeFilePath(input string) bool {
 	}
 
 	ext := strings.ToLower(filepath.Ext(trimmed))
-	return slices.Contains(knownExtensions, ext)
+	return slices.Contains(knownExtensions[:], ext)
 }
 
 func FormatParseError(command, input string, err error) error {
+	constrain.Requires(func() bool { return err != nil })
 	if !LooksLikeFilePath(input) {
 		return err
 	}

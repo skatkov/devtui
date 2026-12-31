@@ -65,8 +65,6 @@ func TestLooksLikeFilePath(t *testing.T) {
 }
 
 func TestFormatParseError(t *testing.T) {
-	baseErr := errors.New("invalid character 'c' in literal")
-
 	tests := []struct {
 		name        string
 		command     string
@@ -128,6 +126,10 @@ func TestFormatParseError(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			baseErr := errors.New("invalid character 'c' in literal")
+			if baseErr == nil {
+				t.Fatal("expected non-nil error")
+			}
 			err := FormatParseError(tt.command, tt.input, baseErr)
 			errStr := err.Error()
 
