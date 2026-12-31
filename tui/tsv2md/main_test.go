@@ -22,7 +22,7 @@ func TestNewTSV2MDModel(t *testing.T) {
 	if m.Title != Title {
 		t.Fatalf("expected title %q, got %q", Title, m.Title)
 	}
-	if !m.alignColumns {
+	if !m.AlignColumns {
 		t.Fatal("expected columns to be aligned by default")
 	}
 	if m.Init() != nil {
@@ -180,8 +180,8 @@ func TestAlignKeyWithoutContentOnlyToggles(t *testing.T) {
 	next, _ := m.Update(tea.KeyPressMsg(tea.Key{Code: 'a', Text: "a"}))
 	got := next.(TSV2MDModel)
 
-	if got.alignColumns || got.State != ui.PagerStateBrowse {
-		t.Fatalf("expected unaligned browse state, got align %v state %v", got.alignColumns, got.State)
+	if got.AlignColumns || got.State != ui.PagerStateBrowse {
+		t.Fatalf("expected unaligned browse state, got align %v state %v", got.AlignColumns, got.State)
 	}
 }
 
