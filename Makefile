@@ -76,14 +76,16 @@ vet: ## Run go vet
 	go vet ./...
 
 proof: ## Run Proof static verification, trust report, generated fuzz drift check, and runtime contract checks
-	@for tool in proofvet proofreport proofgen; do \
+	@goroot="$$(go env GOROOT)"; \
+	gobin="$$(go env GOBIN)"; \
+	gopath="$$(go env GOPATH)"; \
+	export GOROOT="$$goroot" PATH="$$goroot/bin:$${gobin:-$$gopath/bin}:$$PATH"; \
+	for tool in proofvet proofreport proofgen; do \
 		command -v $$tool >/dev/null 2>&1 || { \
 			echo "Error: $$tool not found. Install pinned tools with: go install \"miren.dev/proof/cmd/...@$$(go list -m -f '{{.Version}}' miren.dev/proof)\""; \
 			exit 1; \
 		}; \
-	done
-	@goroot="$$(go env GOROOT)"; \
-	export GOROOT="$$goroot" PATH="$$goroot/bin:$$PATH"; \
+	done; \
 	echo "Running proofvet..."; \
 	go vet -vettool="$$(command -v proofvet)" -checked="$$(go list -m)/..." ./...; \
 	echo "Running proofreport..."; \

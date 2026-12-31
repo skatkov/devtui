@@ -307,7 +307,7 @@ if err != nil {
 package mymodule
 
 import (
-    tea "github.com/charmbracelet/bubbletea"
+    tea "charm.land/bubbletea/v2"
     "github.com/skatkov/devtui/internal/ui"
 )
 
@@ -324,49 +324,27 @@ func NewMyModel(common *ui.CommonModel) MyModel {
     }
 }
 
-func (m MyModel) Init() tea.Cmd {
-    return m.BasePagerModel.Init()
-}
-
 func (m MyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-    var cmd tea.Cmd
-    var cmds []tea.Cmd
-    
     switch msg := msg.(type) {
-    case tea.KeyMsg:
-        // First check common keys
+    case tea.KeyPressMsg:
         if cmd, handled := m.HandleCommonKeys(msg); handled {
             return m, cmd
         }
-        // Then handle module-specific keys
         switch msg.String() {
         case "e":
             return m, editor.OpenEditor(m.Content, "json")
         case "v":
             // Paste from clipboard logic
         }
-    case ui.StatusMessageTimeoutMsg:
-        m.State = ui.PagerStateBrowse
     case editor.EditorFinishedMsg:
         // Handle editor close
-    case tea.WindowSizeMsg:
-        cmd = m.HandleWindowSizeMsg(msg)
-        cmds = append(cmds, cmd)
     }
-    
-    m.Viewport, cmd = m.Viewport.Update(msg)
-    cmds = append(cmds, cmd)
-    return m, tea.Batch(cmds...)
+
+    return m, m.UpdatePager(msg)
 }
 
-func (m MyModel) View() string {
-    var b strings.Builder
-    fmt.Fprint(&b, m.Viewport.View()+"\n")
-    fmt.Fprint(&b, m.StatusBarView())
-    if m.ShowHelp {
-        fmt.Fprint(&b, "\n"+m.helpView())
-    }
-    return b.String()
+func (m MyModel) View() tea.View {
+    return m.RenderView(m.helpView)
 }
 
 func (m *MyModel) SetContent(content string) error {
@@ -640,7 +618,8 @@ func NewMyModel(common *ui.CommonModel) MyModel {
     }
 }
 
-// Implement Update, View (via m.RenderView(m.helpView)), SetContent, helpView
+// Implement Update (delegating fallback messages to m.UpdatePager(msg)),
+// View (via m.RenderView(m.helpView)), SetContent, helpView
 // (Init is promoted from BasePagerModel)
 ```
 
