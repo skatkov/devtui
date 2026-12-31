@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// FuzzProofarrayContentMatch checks arrayContentMatch's Ensures, from csv2json.go:121, on inputs that meet its Requires.
+// FuzzProofarrayContentMatch checks arrayContentMatch's Ensures, from csv2json.go:135, on inputs that meet its Requires.
 func FuzzProofarrayContentMatch(proofF *testing.F) {
 	proofF.Add("")
 	proofF.Add("a")
@@ -24,7 +24,7 @@ func FuzzProofarrayContentMatch(proofF *testing.F) {
 			ok := proofR2
 			err := proofR3
 			if !(!ok || err == nil) {
-				proofT.Errorf("arrayContentMatch(%v) = %v, %v, %v, %v, which breaks the Ensures at %s: %s", str, proofR0, proofR1, proofR2, proofR3, "csv2json.go:122", "!ok || err == nil")
+				proofT.Errorf("arrayContentMatch(%v) = %v, %v, %v, %v, which breaks the Ensures at %s: %s", str, proofR0, proofR1, proofR2, proofR3, "csv2json.go:136", "!ok || err == nil")
 			}
 		}
 	})
