@@ -1,11 +1,6 @@
 package tsv2md
 
 import (
-	"encoding/csv"
-	"errors"
-	"fmt"
-	"strings"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -79,24 +74,12 @@ func (m TSV2MDModel) View() tea.View {
 func (m *TSV2MDModel) SetContent(content string) error {
 	m.Content = content
 
-	reader := csv.NewReader(strings.NewReader(content))
-	reader.Comma = '\t'
-
-	// Read all records
-	rows, err := reader.ReadAll()
+	formatted, err := csv2md.ConvertDelimited(content, '\t', m.alignColumns)
 	if err != nil {
-		return fmt.Errorf("error reading TSV: %v", err)
+		return err
 	}
-
-	if len(rows) == 0 {
-		return errors.New("empty result")
-	}
-
-	// Convert to markdown
-	markdownLines := csv2md.Convert("", rows, m.alignColumns)
-	m.FormattedContent = strings.Join(markdownLines, "\n")
-	m.Viewport.SetContent(m.FormattedContent)
-
+	m.FormattedContent = formatted
+	m.Viewport.SetContent(formatted)
 	return nil
 }
 

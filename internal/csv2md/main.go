@@ -1,6 +1,8 @@
 package csv2md
 
 import (
+	"encoding/csv"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -27,6 +29,20 @@ func escapeCell(cell string) string {
 		backslashes := len(m) - len(strings.TrimLeft(m, `\`))
 		return strings.Repeat(`\`, 2*backslashes) + "<br>"
 	})
+}
+
+// ConvertDelimited parses delimited content and formats it as a markdown table.
+func ConvertDelimited(content string, comma rune, aligned bool) (string, error) {
+	reader := csv.NewReader(strings.NewReader(content))
+	reader.Comma = comma
+	rows, err := reader.ReadAll()
+	if err != nil {
+		return "", err
+	}
+	if rows == nil {
+		return "", errors.New("empty content")
+	}
+	return strings.Join(Convert("", rows, aligned), "\n"), nil
 }
 
 // Convert formats data from file or stdin as markdown

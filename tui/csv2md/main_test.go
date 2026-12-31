@@ -79,7 +79,7 @@ func TestEditorFinishedMsgConvertsContent(t *testing.T) {
 		t.Fatal("expected status message command")
 	}
 	got := next.(CSV2MDModel)
-	assertStatus(t, &got, ui.PagerStateStatusMessage, "Converted. Press 'c' to copy result.")
+	assertStatus(t, &got, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result.")
 	if got.FormattedContent != testMarkdown {
 		t.Errorf("expected formatted content %q, got %q", testMarkdown, got.FormattedContent)
 	}

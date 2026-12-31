@@ -2,11 +2,6 @@
 package csv2md
 
 import (
-	"encoding/csv"
-	"errors"
-	"fmt"
-	"strings"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -57,13 +52,7 @@ func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.ShowStatusMessage("Columns unaligned")
 		}
 	case editor.EditorFinishedMsg:
-		if msg.Err != nil {
-			return m, m.ShowErrorMessage(msg.Err.Error())
-		}
-		if err := m.SetContent(msg.Content); err != nil {
-			return m, m.ShowErrorMessage(err.Error())
-		}
-		return m, m.ShowStatusMessage("Converted. Press 'c' to copy result.")
+		return m, m.paste(msg.Content, msg.Err)
 	}
 
 	return m, m.UpdatePager(msg)
@@ -76,23 +65,12 @@ func (m CSV2MDModel) View() tea.View {
 func (m *CSV2MDModel) SetContent(content string) error {
 	m.Content = content
 
-	reader := csv.NewReader(strings.NewReader(content))
-
-	// Read all records
-	rows, err := reader.ReadAll()
+	formatted, err := csv2md.ConvertDelimited(content, ',', m.alignColumns)
 	if err != nil {
-		return fmt.Errorf("error reading content: %v", err)
+		return err
 	}
-
-	if len(rows) == 0 {
-		return errors.New("empty content")
-	}
-
-	// Convert to markdown
-	markdownLines := csv2md.Convert("", rows, m.alignColumns)
-	m.FormattedContent = strings.Join(markdownLines, "\n")
-	m.Viewport.SetContent(m.FormattedContent)
-
+	m.FormattedContent = formatted
+	m.Viewport.SetContent(formatted)
 	return nil
 }
 
