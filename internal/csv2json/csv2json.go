@@ -22,6 +22,12 @@ func _() {
 	constrain.Where(func(i arrayIndex) bool { return 0 <= i && i <= maxArrayIndex })
 }
 
+type step struct {
+	key     string
+	idx     arrayIndex
+	isArray bool
+}
+
 // Convert converts CSV content to JSON.
 func Convert(content string) (string, error) {
 	rows, err := csv.NewReader(strings.NewReader(content)).ReadAll()
@@ -33,15 +39,20 @@ func Convert(content string) (string, error) {
 	}
 
 	attributes := rows[0]
-	entries := make([]map[string]any, 0, len(rows))
-	for _, row := range rows[1:] {
+	headers, err := parseHeaders(attributes)
+	if err != nil {
+		return "", err
+	}
+
+	entries := make([]map[string]any, len(rows)-1)
+	for r, row := range rows[1:] {
 		entry := map[string]any{}
 		for i, value := range row {
-			if err := setValue(entry, attributes[i], value); err != nil {
+			if err := setValue(entry, attributes[i], headers[i], value); err != nil {
 				return "", err
 			}
 		}
-		entries = append(entries, entry)
+		entries[r] = entry
 	}
 
 	var buf strings.Builder
@@ -55,42 +66,57 @@ func Convert(content string) (string, error) {
 	return strings.TrimSuffix(buf.String(), "\n"), nil
 }
 
-// setValue stores value in internal under the dotted, optionally indexed path in attribute.
-func setValue(internal map[string]any, attribute, value string) error {
-	for path := attribute; ; {
-		part, rest, hasMore := strings.Cut(path, ".")
-		key, idx, isArray, err := arrayContentMatch(part)
-		if err != nil {
-			return fmt.Errorf("invalid CSV header %q: %w", attribute, err)
+func parseHeaders(attributes []string) ([][]step, error) {
+	headers := make([][]step, len(attributes))
+	schema := map[string]any{}
+	for i, attribute := range attributes {
+		parts := strings.Split(attribute, ".")
+		steps := make([]step, len(parts))
+		for j, part := range parts {
+			key, idx, isArray, err := arrayContentMatch(part)
+			if err != nil {
+				return nil, fmt.Errorf("invalid CSV header %q: %w", attribute, err)
+			}
+			steps[j] = step{key: key, idx: idx, isArray: isArray}
 		}
+		if err := setValue(schema, attribute, steps, ""); err != nil {
+			return nil, err
+		}
+		headers[i] = steps
+	}
+	return headers, nil
+}
+
+// setValue stores value in internal under the compiled header steps for attribute.
+func setValue(internal map[string]any, attribute string, steps []step, value string) error {
+	for i, s := range steps {
+		hasMore := i != len(steps)-1
 		var cur any
 		var arr []any
-		if isArray {
+		if s.isArray {
 			var ok bool
-			arr, ok = internal[key].([]any)
-			if !ok && internal[key] != nil {
-				return fmt.Errorf("invalid CSV header %q: key %q is used as both object and array", attribute, key)
+			arr, ok = internal[s.key].([]any)
+			if !ok && internal[s.key] != nil {
+				return fmt.Errorf("invalid CSV header %q: key %q is used as both object and array", attribute, s.key)
 			}
-			arr = padArray(arr, idx, hasMore)
-			cur = arr[idx]
+			arr = padArray(arr, s.idx, hasMore)
+			cur = arr[s.idx]
 		} else {
-			cur = internal[key]
+			cur = internal[s.key]
 		}
 		updated, next, reason := resolveSlot(cur, hasMore, value)
 		if reason != "" {
 			return fmt.Errorf("invalid CSV header %q: %s", attribute, reason)
 		}
-		if isArray {
-			arr[idx] = updated
-			internal[key] = arr
+		if s.isArray {
+			arr[s.idx] = updated
+			internal[s.key] = arr
 		} else {
-			internal[key] = updated
+			internal[s.key] = updated
 		}
-		if !hasMore {
-			return nil
-		}
-		internal, path = next, rest
+		internal = next
 	}
+	return nil
 }
 
 func resolveSlot(cur any, hasMore bool, value string) (any, map[string]any, string) {
@@ -101,7 +127,7 @@ func resolveSlot(cur any, hasMore bool, value string) (any, map[string]any, stri
 		case []any:
 			return nil, nil, "array used as scalar"
 		case map[string]any:
-			if len(v) > 0 {
+			if len(v) != 0 {
 				return nil, nil, "object used as scalar"
 			}
 		}
