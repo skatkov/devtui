@@ -54,13 +54,12 @@ func (m GraphQLQueryModel) View() tea.View {
 
 func (m *GraphQLQueryModel) SetContent(content string) error {
 	m.Content = content
-	m.FormattedContent = formatGraphQL(content)
-
-	// Check if GraphQL query is valid for syntax highlighting
-	if _, err := parser.ParseQuery(&ast.Source{Input: content}); err != nil {
+	formatted, err := parseAndFormatGraphQL(content)
+	if err != nil {
+		m.FormattedContent = content
 		return err
 	}
-	m.SetHighlightedContent(m.FormattedContent, "graphql")
+	m.SetHighlightedContent(formatted, "graphql")
 	return nil
 }
 
@@ -86,16 +85,20 @@ func (m GraphQLQueryModel) helpView() string {
 }
 
 func formatGraphQL(content string) string {
-	// Parse the query
+	formatted, err := parseAndFormatGraphQL(content)
+	if err != nil {
+		return content
+	}
+	return formatted
+}
+
+func parseAndFormatGraphQL(content string) (string, error) {
 	query, err := parser.ParseQuery(&ast.Source{Input: content})
 	if err != nil {
-		return content // Return unmodified content if parsing fails
+		return "", err
 	}
 
-	// Format the query
 	var buf bytes.Buffer
-	f := formatter.NewFormatter(&buf)
-	f.FormatQueryDocument(query)
-
-	return buf.String()
+	formatter.NewFormatter(&buf).FormatQueryDocument(query)
+	return buf.String(), nil
 }
