@@ -170,24 +170,26 @@ func arrayContentMatch(str string) (string, arrayIndex, bool, error) {
 	constrain.NoPanic()
 	constrain.NoOverflow()
 	constrain.Terminates()
+	var none arrayIndex
 	key, rest, opened := strings.Cut(str, "[")
 	digits, _, closed := strings.Cut(rest, "]")
 	if !opened || !closed || digits == "" || strings.Contains(key, "]") {
-		return str, 0, false, nil
+		return str, none, false, nil
 	}
 
 	index := 0
 	for i := range len(digits) {
 		c := digits[i]
 		if c < '0' || c > '9' {
-			return str, 0, false, nil
+			return str, none, false, nil
 		}
 		if index <= maxArrayIndex {
-			index = index*10 + int(c-'0')
+			digit := int(c - '0') //gooze:ignore arithmetic reason="c is in '0'..'9' (48..57), where c%'0' equals c-'0'"
+			index = index*10 + digit
 		}
 	}
 	if index > maxArrayIndex {
-		return "", 0, false, errMaxArrayIndex
+		return "", none, false, errMaxArrayIndex
 	}
 	return key, arrayIndex(index), true, nil
 }
