@@ -3,7 +3,6 @@ package json
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -25,10 +24,6 @@ func NewJsonModel(common *ui.CommonModel) JsonModel {
 	}
 
 	return model
-}
-
-func (m JsonModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m JsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -75,16 +70,7 @@ func (m *JsonModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JsonModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *JsonModel) SetContent(content string) error {

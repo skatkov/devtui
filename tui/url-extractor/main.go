@@ -25,20 +25,16 @@ type URLExtractorModel struct {
 	StrictMode bool
 }
 
-func NewURLExtractorModel(common *ui.CommonModel) *URLExtractorModel {
+func NewURLExtractorModel(common *ui.CommonModel) URLExtractorModel {
 	model := URLExtractorModel{
 		BasePagerModel: ui.NewBasePagerModel(common, Title),
 		StrictMode:     false, // relaxed by default
 	}
 
-	return &model
+	return model
 }
 
-func (m *URLExtractorModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
-}
-
-func (m *URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
 		cmd  tea.Cmd
 		cmds []tea.Cmd
@@ -101,17 +97,8 @@ func (m *URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m *URLExtractorModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+func (m URLExtractorModel) View() tea.View {
+	return m.RenderView(m.helpView)
 }
 
 func (m *URLExtractorModel) SetContent(content string) error {
@@ -146,7 +133,7 @@ func (m *URLExtractorModel) SetContent(content string) error {
 	return nil
 }
 
-func (m *URLExtractorModel) helpView() string {
+func (m URLExtractorModel) helpView() string {
 	mode := ModeRelaxed
 	if m.StrictMode {
 		mode = ModeStrict

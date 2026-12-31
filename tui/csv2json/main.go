@@ -2,8 +2,6 @@ package csv2json
 
 import (
 	"bytes"
-	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/quick"
@@ -26,10 +24,6 @@ func NewCSVJsonModel(common *ui.CommonModel) CSVJsonModel {
 	}
 
 	return model
-}
-
-func (m CSVJsonModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -77,16 +71,7 @@ func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSVJsonModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *CSVJsonModel) SetContent(content string) error {

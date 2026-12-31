@@ -3,7 +3,6 @@ package json2toml
 import (
 	"bytes"
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/quick"
@@ -26,10 +25,6 @@ func NewJsonTomlModel(common *ui.CommonModel) JsonTomlModel {
 	}
 
 	return model
-}
-
-func (m JsonTomlModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m JsonTomlModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -75,16 +70,7 @@ func (m *JsonTomlModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JsonTomlModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *JsonTomlModel) SetContent(content string) error {

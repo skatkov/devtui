@@ -2,7 +2,6 @@ package css
 
 import (
 	"bytes"
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -26,10 +25,6 @@ func NewCSSFormatterModel(common *ui.CommonModel) CSSFormatterModel {
 	}
 
 	return model
-}
-
-func (m CSSFormatterModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m CSSFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -76,16 +71,7 @@ func (m CSSFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSSFormatterModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	v := m.NewView(b.String())
+	v := m.RenderView(m.helpView)
 	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }
