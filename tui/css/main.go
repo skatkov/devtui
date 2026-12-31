@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "CSS Formatter"
@@ -30,10 +29,6 @@ func NewCSSFormatterModel(common *ui.CommonModel) CSSFormatterModel {
 }
 
 func (m CSSFormatterModel) Init() tea.Cmd {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -81,7 +76,6 @@ func (m CSSFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSSFormatterModel) View() tea.View {
-	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

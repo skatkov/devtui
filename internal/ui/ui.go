@@ -54,22 +54,17 @@ func WaitForStatusMessageTimeout(t *time.Timer) tea.Cmd {
 }
 
 func AltScreenView(content string) tea.View {
-	constrain.Needs()
 	v := tea.NewView(content)
 	v.AltScreen = true
 	return v
 }
 
 func WithAltScreen(v tea.View) tea.View {
-	constrain.NoPanic()
-	constrain.Terminates()
-	constrain.Needs()
 	v.AltScreen = true
 	return v
 }
 
 func Indent(s string, n int) string {
-	constrain.Needs()
 	if n <= 0 || s == "" {
 		return s
 	}

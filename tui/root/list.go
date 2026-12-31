@@ -40,7 +40,6 @@ import (
 	"github.com/skatkov/devtui/tui/xml"
 	"github.com/skatkov/devtui/tui/yaml"
 	"github.com/skatkov/devtui/tui/yamlstruct"
-	"miren.dev/proof/constrain"
 )
 
 const listHeight = 15
@@ -66,47 +65,14 @@ type MenuOption struct {
 	usageCount int
 }
 
-func (i MenuOption) FilterValue() string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
-	return i.title
-}
-
-func (i MenuOption) Title() string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
-	return i.title
-}
+func (i MenuOption) FilterValue() string { return i.title }
+func (i MenuOption) Title() string       { return i.title }
 
 type itemDelegate struct{}
 
-func (d itemDelegate) Height() int {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
-	return 1
-}
-
-func (d itemDelegate) Spacing() int {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
-	return 0
-}
-
-func (d itemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
-	return nil
-}
+func (d itemDelegate) Height() int                             { return 1 }
+func (d itemDelegate) Spacing() int                            { return 0 }
+func (d itemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
 func (d itemDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
 	i, ok := listItem.(MenuOption)
 	if !ok {
@@ -350,7 +316,6 @@ func (m listModel) View() tea.View {
 // sortByUsage sorts the most used tools first and keeps the menu order among
 // tools used equally often.
 func sortByUsage(options []MenuOption) {
-	constrain.Needs()
 	slices.SortStableFunc(options, func(a, b MenuOption) int {
 		return cmp.Compare(b.usageCount, a.usageCount)
 	})
@@ -371,7 +336,6 @@ func (m *listModel) RefreshOrder() {
 
 // Update saveUsageStats to use xdg.
 func saveUsageStats(items []MenuOption) error {
-	constrain.Needs(constrain.Fs)
 	// Get the proper config path using xdg
 	configPath := filepath.Join(xdg.ConfigHome, "devtui")
 
@@ -397,7 +361,6 @@ func saveUsageStats(items []MenuOption) error {
 
 // Update loadUsageStats to use xdg.
 func loadUsageStats() (map[string]int, error) {
-	constrain.Needs(constrain.Fs)
 	statsFile := filepath.Join(xdg.ConfigHome, "devtui", "usage_stats.json")
 
 	data, err := os.ReadFile(statsFile)

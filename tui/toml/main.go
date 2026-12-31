@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "TOML Formatter"
@@ -121,7 +120,6 @@ func (m TomlFormatModel) helpView() string {
 }
 
 func Convert(tomlContent string) (string, error) {
-	constrain.Needs()
 	var v any
 
 	// Parse the TOML content

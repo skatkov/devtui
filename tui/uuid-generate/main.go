@@ -14,7 +14,6 @@ import (
 	"github.com/skatkov/devtui/internal/uuidutil"
 
 	tea "charm.land/bubbletea/v2"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "UUID Generator"
@@ -61,11 +60,6 @@ func NewUUIDGenerateModel(common *ui.CommonModel) *UUIDGenerate {
 }
 
 func (m *UUIDGenerate) hideNamespace() bool {
-	constrain.Requires(func() bool { return m != nil })
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	switch m.version {
 	case 3:
 		return false

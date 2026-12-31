@@ -11,7 +11,6 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "JSON Formatter"
@@ -114,7 +113,6 @@ func (m JsonModel) helpView() string {
 }
 
 func FormatJSON(content string) string {
-	constrain.Needs()
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, []byte(content), "", "  "); err != nil {
 		return content

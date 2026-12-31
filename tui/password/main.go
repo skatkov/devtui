@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"charm.land/huh/v2"
-	"miren.dev/proof/constrain"
 )
 
 // PasswordConfig holds the configuration for password generation.
@@ -116,8 +115,6 @@ func showInterface(config *PasswordConfig) error {
 }
 
 func characterSetOptions() []huh.Option[string] {
-	constrain.Needs()
-	constrain.Terminates()
 	options := make([]huh.Option[string], 0, len(passwordCharacterSets))
 	for _, set := range passwordCharacterSets {
 		options = append(options, huh.Option[string]{Key: set.label, Value: set.id})
@@ -127,9 +124,6 @@ func characterSetOptions() []huh.Option[string] {
 }
 
 func selectedCharacterSets(ids []string) []passwordCharacterSet {
-	constrain.NoPanic()
-	constrain.Terminates()
-	constrain.Needs()
 	sets := make([]passwordCharacterSet, 0, len(ids))
 	for _, id := range ids {
 		for _, set := range passwordCharacterSets {
@@ -144,7 +138,6 @@ func selectedCharacterSets(ids []string) []passwordCharacterSet {
 }
 
 func generateSecurePassword(config *PasswordConfig) (string, error) {
-	constrain.Needs(constrain.Random)
 	selectedSets := selectedCharacterSets(config.CharacterSets)
 	if len(selectedSets) == 0 {
 		return "", errors.New("no valid character sets selected")
@@ -181,7 +174,6 @@ func generateSecurePassword(config *PasswordConfig) (string, error) {
 }
 
 func ensureAllSetsIncluded(password []byte, selectedSets []passwordCharacterSet) error {
-	constrain.Needs(constrain.Random)
 	if len(password) < len(selectedSets) {
 		return errPasswordTooShort
 	}

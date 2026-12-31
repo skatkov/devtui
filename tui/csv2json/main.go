@@ -12,7 +12,6 @@ import (
 	csv2jsonconv "github.com/skatkov/devtui/internal/csv2json"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "CSV to JSON Converter"
@@ -30,10 +29,6 @@ func NewCSVJsonModel(common *ui.CommonModel) CSVJsonModel {
 }
 
 func (m CSVJsonModel) Init() tea.Cmd {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -82,7 +77,6 @@ func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSVJsonModel) View() tea.View {
-	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")
