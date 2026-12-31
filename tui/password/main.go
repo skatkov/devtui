@@ -35,6 +35,8 @@ var passwordCharacterSets = []passwordCharacterSet{
 // runForm runs a form on the terminal; tests replace it to script the input.
 var runForm = (*huh.Form).Run
 
+var errPasswordTooShort = errors.New("password length must be at least the number of character sets")
+
 func main() {
 	config := &PasswordConfig{
 		Length:   12, // default length
@@ -140,6 +142,9 @@ func generateSecurePassword(config *PasswordConfig) (string, error) {
 	if len(selectedSets) == 0 {
 		return "", errors.New("no valid character sets selected")
 	}
+	if config.Length < len(selectedSets) {
+		return "", errPasswordTooShort
+	}
 
 	var charPool strings.Builder
 	for _, set := range selectedSets {
@@ -170,7 +175,7 @@ func generateSecurePassword(config *PasswordConfig) (string, error) {
 
 func ensureAllSetsIncluded(password []byte, selectedSets []passwordCharacterSet) error {
 	if len(password) < len(selectedSets) {
-		return errors.New("password length must be at least the number of character sets")
+		return errPasswordTooShort
 	}
 
 	// Put one character of each selected set at its own random position,
