@@ -56,35 +56,6 @@ func (m BasePagerModel) Init() tea.Cmd {
 	return nil
 }
 
-func (m *BasePagerModel) HandleCommonKeys(msg tea.KeyPressMsg) (tea.Cmd, bool) {
-	switch msg.String() {
-	case "ctrl+c", "q":
-		return tea.Quit, true
-	case "esc":
-		return func() tea.Msg {
-			return ReturnToListMsg{
-				Common: m.Common,
-			}
-		}, true
-	case "?":
-		m.ToggleHelp()
-		return nil, true
-	case "c":
-		err := copyToClipboard(m.FormattedContent)
-		if err != nil {
-			return m.ShowErrorMessage(err.Error()), true
-		}
-		return m.ShowStatusMessage("Copied."), true
-	}
-	return nil, false
-}
-
-func (m BasePagerModel) NewView(content string) tea.View {
-	v := tea.NewView(content)
-	v.AltScreen = true
-	return v
-}
-
 func (m *BasePagerModel) SetHighlightedContent(formatted, lexer string) {
 	m.FormattedContent = formatted
 	var buf bytes.Buffer
@@ -104,7 +75,7 @@ func (m BasePagerModel) RenderView(helpView func() string) tea.View {
 		b.WriteString(helpView())
 	}
 
-	return m.NewView(b.String())
+	return AltScreenView(b.String())
 }
 
 func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
@@ -119,23 +90,7 @@ func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 	return nil
 }
 
-func (m *BasePagerModel) UpdatePager(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case StatusMessageTimeoutMsg:
-		if msg.seq == m.statusSeq {
-			m.State = PagerStateBrowse
-		}
-		return nil
-	case tea.WindowSizeMsg:
-		return m.HandleWindowSizeMsg(msg)
-	}
-
-	var cmd tea.Cmd
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	return cmd
-}
-
-func (m *BasePagerModel) ApplyContent(content string, err error, status string, setContent func(string) error) tea.Cmd {
+func (m *BasePagerModel) applyContent(content string, err error, status string, setContent func(string) error) tea.Cmd {
 	if err == nil {
 		err = setContent(content)
 	}
@@ -148,21 +103,41 @@ func (m *BasePagerModel) ApplyContent(content string, err error, status string, 
 func (m *BasePagerModel) HandlePagerInput(msg tea.Msg, ext, pasteStatus, editStatus string, setContent func(string) error) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return cmd
-		}
 		switch msg.String() {
+		case "ctrl+c", "q":
+			return tea.Quit
+		case "esc":
+			return func() tea.Msg {
+				return ReturnToListMsg{Common: m.Common}
+			}
+		case "?":
+			m.ToggleHelp()
+			return nil
+		case "c":
+			if err := copyToClipboard(m.FormattedContent); err != nil {
+				return m.ShowErrorMessage(err.Error())
+			}
+			return m.ShowStatusMessage("Copied.")
 		case "e":
 			return openInEditor(m.Content, ext)
 		case "v":
 			content, err := pasteFromClipboard()
-			return m.ApplyContent(content, err, pasteStatus, setContent)
+			return m.applyContent(content, err, pasteStatus, setContent)
 		}
 	case editor.EditorFinishedMsg:
-		return m.ApplyContent(msg.Content, msg.Err, editStatus, setContent)
+		return m.applyContent(msg.Content, msg.Err, editStatus, setContent)
+	case StatusMessageTimeoutMsg:
+		if msg.seq == m.statusSeq {
+			m.State = PagerStateBrowse
+		}
+		return nil
+	case tea.WindowSizeMsg:
+		return m.HandleWindowSizeMsg(msg)
 	}
 
-	return m.UpdatePager(msg)
+	var cmd tea.Cmd
+	m.Viewport, cmd = m.Viewport.Update(msg)
+	return cmd
 }
 
 func (m *BasePagerModel) RunPager(msg tea.Msg, ext string, setContent func(string) error) tea.Cmd {
