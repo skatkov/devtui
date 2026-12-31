@@ -81,11 +81,9 @@ jobs:
           path: ~/go/bin/gooze
           key: gooze-${{ runner.os }}-${{ runner.arch }}-${{ env.GOOZE_VERSION }}
 
-      # gooze needs Go 1.27.3 to build. setup-go sets GOTOOLCHAIN=local, so pick
-      # the toolchain for this one command; the tests still run on the Go above.
       - name: Install gooze
         if: steps.cache-gooze.outputs.cache-hit != 'true'
-        run: GOTOOLCHAIN=go1.27.3 go install "gooze.dev/pkg/gooze@${GOOZE_VERSION}"
+        run: go install "gooze.dev/pkg/gooze@${GOOZE_VERSION}"
 
       # The baseline from main that a pull request's changed lines are folded into.
       - name: Restore baseline from main
@@ -142,7 +140,7 @@ jobs:
 
       - name: Install gooze
         if: steps.cache-gooze.outputs.cache-hit != 'true'
-        run: GOTOOLCHAIN=go1.27.3 go install "gooze.dev/pkg/gooze@${GOOZE_VERSION}"
+        run: go install "gooze.dev/pkg/gooze@${GOOZE_VERSION}"
 
       # Reuse main's results so only changed files are tested again.
       - name: Restore baseline from main

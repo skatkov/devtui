@@ -73,5 +73,11 @@ jobs:
       - name: Audit Proof trusted base
         run: proofreport ./...
 
+      - name: Check generated Proof fuzz tests
+        run: |
+          proofgen ./...
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+
       - name: Test with proofcheck
         run: go test -failfast -tags proofcheck -vet=off ./...

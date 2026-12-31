@@ -75,13 +75,28 @@ vet: ## Run go vet
 	@echo "Running go vet..."
 	go vet ./...
 
-proof: ## Run Proof static verification, trust report, and runtime contract checks
-	@echo "Running proofvet..."
-	go vet -vettool="$$(command -v proofvet)" -checked="$$(go list -m)/..." ./...
-	@echo "Running proofreport..."
-	proofreport ./...
-	@echo "Running proofcheck tests..."
-	go test -failfast -tags proofcheck ./...
+proof: ## Run Proof static verification, trust report, generated fuzz drift check, and runtime contract checks
+	@for tool in proofvet proofreport proofgen; do \
+		command -v $$tool >/dev/null 2>&1 || { \
+			echo "Error: $$tool not found. Install pinned tools with: go install \"miren.dev/proof/cmd/...@$$(go list -m -f '{{.Version}}' miren.dev/proof)\""; \
+			exit 1; \
+		}; \
+	done
+	@goroot="$$(go env GOROOT)"; \
+	export GOROOT="$$goroot" PATH="$$goroot/bin:$$PATH"; \
+	echo "Running proofvet..."; \
+	go vet -vettool="$$(command -v proofvet)" -checked="$$(go list -m)/..." ./...; \
+	echo "Running proofreport..."; \
+	proofreport ./...; \
+	echo "Checking proofgen fuzz tests..."; \
+	proofgen ./...; \
+	if [ -n "$$(git status --porcelain -- '*proof_fuzz_test.go')" ]; then \
+		echo "Error: proof_fuzz_test.go files are out of sync with contracts"; \
+		git status --porcelain -- '*proof_fuzz_test.go'; \
+		exit 1; \
+	fi; \
+	echo "Running proofcheck tests..."; \
+	go test -failfast -tags proofcheck -vet=off ./...
 
 check: lint test-race ## Run linters and tests with race detection
 
