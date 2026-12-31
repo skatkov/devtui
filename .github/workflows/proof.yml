@@ -6,6 +6,7 @@ on:
       - "**/*.go"
       - "go.mod"
       - "go.sum"
+      - "Makefile"
       - ".github/workflows/proof.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "**/*.go"
       - "go.mod"
       - "go.sum"
+      - "Makefile"
       - ".github/workflows/proof.yml"
   workflow_dispatch:
 
@@ -67,17 +69,5 @@ jobs:
         if: steps.cache-proof.outputs.cache-hit != 'true'
         run: go install "miren.dev/proof/cmd/...@${{ steps.go-env.outputs.proofversion }}"
 
-      - name: Verify Proof contracts
-        run: go vet -vettool="$(command -v proofvet)" -checked="$(go list -m)/..." ./...
-
-      - name: Audit Proof trusted base
-        run: proofreport ./...
-
-      - name: Check generated Proof fuzz tests
-        run: |
-          proofgen ./...
-          git diff --exit-code
-          test -z "$(git ls-files --others --exclude-standard)"
-
-      - name: Test with proofcheck
-        run: go test -failfast -tags proofcheck -vet=off ./...
+      - name: Run Proof verification
+        run: make proof

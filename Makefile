@@ -92,9 +92,9 @@ proof: ## Run Proof static verification, trust report, generated fuzz drift chec
 	proofreport ./...; \
 	echo "Checking proofgen fuzz tests..."; \
 	proofgen ./...; \
-	if [ -n "$$(git status --porcelain -- '*proof_fuzz_test.go')" ]; then \
+	if [ -n "$$(git status --porcelain -uall -- '*proof_fuzz_test.go')" ]; then \
 		echo "Error: proof_fuzz_test.go files are out of sync with contracts"; \
-		git status --porcelain -- '*proof_fuzz_test.go'; \
+		git status --porcelain -uall -- '*proof_fuzz_test.go'; \
 		exit 1; \
 	fi; \
 	echo "Running proofcheck tests..."; \
