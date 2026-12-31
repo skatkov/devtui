@@ -2,7 +2,6 @@
 package csv2md
 
 import (
-	"bytes"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -33,10 +32,6 @@ func NewCSV2MDModel(common *ui.CommonModel) CSV2MDModel {
 }
 
 func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -47,45 +42,31 @@ func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "csv")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.paste(content, err))
+			return m, m.paste(clipboard.Paste())
 		case "a":
 			m.alignColumns = !m.alignColumns
-			if m.Content != "" {
-				err := m.SetContent(m.Content)
-				if err != nil {
-					cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-				} else if m.alignColumns {
-					cmds = append(cmds, m.ShowStatusMessage("Columns aligned"))
-				} else {
-					cmds = append(cmds, m.ShowStatusMessage("Columns unaligned"))
-				}
+			if m.Content == "" {
+				return m, nil
 			}
+			if err := m.SetContent(m.Content); err != nil {
+				return m, m.ShowErrorMessage(err.Error())
+			}
+			if m.alignColumns {
+				return m, m.ShowStatusMessage("Columns aligned")
+			}
+			return m, m.ShowStatusMessage("Columns unaligned")
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
-		} else {
-			err := m.SetContent(msg.Content)
-
-			if err != nil {
-				cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage("Converted. Press 'c' to copy result."))
-			}
 		}
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		if err := m.SetContent(msg.Content); err != nil {
+			return m, m.ShowErrorMessage(err.Error())
+		}
+		return m, m.ShowStatusMessage("Converted. Press 'c' to copy result.")
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 func (m CSV2MDModel) View() tea.View {
@@ -110,11 +91,7 @@ func (m *CSV2MDModel) SetContent(content string) error {
 	// Convert to markdown
 	markdownLines := csv2md.Convert("", rows, m.alignColumns)
 	m.FormattedContent = strings.Join(markdownLines, "\n")
-
-	// Set content in viewport
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
+	m.Viewport.SetContent(m.FormattedContent)
 
 	return nil
 }

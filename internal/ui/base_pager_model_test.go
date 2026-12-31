@@ -263,6 +263,33 @@ func TestHandleWindowSizeMsg(t *testing.T) {
 	}
 }
 
+func TestUpdatePager(t *testing.T) {
+	t.Parallel()
+
+	m := NewBasePagerModel(&CommonModel{}, "Test")
+	m.Content = strings.Repeat("line\n", 30)
+
+	if cmd := m.UpdatePager(tea.WindowSizeMsg{Width: 40, Height: 10}); cmd != nil {
+		t.Fatalf("expected nil resize command, got %v", cmd)
+	}
+	if !m.Ready || m.Viewport.Width() != 40 || m.Viewport.Height() != 9 {
+		t.Fatalf("expected ready 40x9 viewport, got ready=%v %dx%d", m.Ready, m.Viewport.Width(), m.Viewport.Height())
+	}
+
+	m.State = PagerStateStatusMessage
+	if cmd := m.UpdatePager(StatusMessageTimeoutMsg{}); cmd != nil {
+		t.Fatalf("expected nil timeout command, got %v", cmd)
+	}
+	if m.State != PagerStateBrowse {
+		t.Fatalf("expected browse state, got %v", m.State)
+	}
+
+	m.UpdatePager(tea.KeyPressMsg{Code: tea.KeyDown})
+	if offset := m.Viewport.YOffset(); offset != 1 {
+		t.Fatalf("expected viewport offset 1, got %d", offset)
+	}
+}
+
 func TestSetSize(t *testing.T) {
 	t.Parallel()
 

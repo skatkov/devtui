@@ -34,10 +34,6 @@ func NewURLExtractorModel(common *ui.CommonModel) URLExtractorModel {
 }
 
 func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -48,7 +44,7 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "txt")
 		case "v":
-			cmds = append(cmds, m.applyContent(clipboard.Paste()))
+			return m, m.applyContent(clipboard.Paste())
 		case "s":
 			m.StrictMode = !m.StrictMode
 			mode := ModeRelaxed
@@ -57,29 +53,19 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if m.Content != "" {
 				m.SetContent(m.Content)
-				cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode. Press 'c' to copy result.", mode)))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode.", mode)))
+				return m, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode. Press 'c' to copy result.", mode))
 			}
+			return m, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode.", mode))
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
 		}
 		m.SetContent(msg.Content)
-		cmds = append(cmds, m.ShowStatusMessage("URLs extracted. Press 'c' to copy result."))
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.ShowStatusMessage("URLs extracted. Press 'c' to copy result.")
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 func (m URLExtractorModel) View() tea.View {

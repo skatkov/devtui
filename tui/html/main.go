@@ -27,10 +27,6 @@ func NewHTMLFormatterModel(common *ui.CommonModel) HTMLFormatterModel {
 }
 
 func (m HTMLFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -40,21 +36,13 @@ func (m HTMLFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "html")
 		case "v":
-			cmds = append(cmds, m.loadContent(clipboard.Paste()))
+			return m, m.loadContent(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
 	case editor.EditorFinishedMsg:
-		cmds = append(cmds, m.loadContent(msg.Content, msg.Err))
-
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.loadContent(msg.Content, msg.Err)
 	}
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
 
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 // loadContent shows content from the clipboard or editor, or the error that came with it.

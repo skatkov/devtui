@@ -1,7 +1,6 @@
 package tsv2md
 
 import (
-	"bytes"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -32,10 +31,6 @@ func NewTSV2MDModel(common *ui.CommonModel) TSV2MDModel {
 }
 
 func (m TSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -45,35 +40,25 @@ func (m TSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "tsv")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.applyContent(content, err))
+			return m, m.applyContent(clipboard.Paste())
 		case "a":
 			m.alignColumns = !m.alignColumns
-			if m.Content != "" {
-				err := m.SetContent(m.Content)
-				if err != nil {
-					cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-				} else if m.alignColumns {
-					cmds = append(cmds, m.ShowStatusMessage("Columns aligned"))
-				} else {
-					cmds = append(cmds, m.ShowStatusMessage("Columns unaligned"))
-				}
+			if m.Content == "" {
+				return m, nil
 			}
+			if err := m.SetContent(m.Content); err != nil {
+				return m, m.ShowErrorMessage(err.Error())
+			}
+			if m.alignColumns {
+				return m, m.ShowStatusMessage("Columns aligned")
+			}
+			return m, m.ShowStatusMessage("Columns unaligned")
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
-		cmds = append(cmds, m.applyContent(msg.Content, msg.Err))
-
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.applyContent(msg.Content, msg.Err)
 	}
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
 
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 // applyContent shows content read from the clipboard or editor, or the error that occurred.
@@ -110,11 +95,7 @@ func (m *TSV2MDModel) SetContent(content string) error {
 	// Convert to markdown
 	markdownLines := csv2md.Convert("", rows, m.alignColumns)
 	m.FormattedContent = strings.Join(markdownLines, "\n")
-
-	// Set content in viewport
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
+	m.Viewport.SetContent(m.FormattedContent)
 
 	return nil
 }

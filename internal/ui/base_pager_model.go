@@ -108,6 +108,20 @@ func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 	return nil
 }
 
+func (m *BasePagerModel) UpdatePager(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case StatusMessageTimeoutMsg:
+		m.State = PagerStateBrowse
+		return nil
+	case tea.WindowSizeMsg:
+		return m.HandleWindowSizeMsg(msg)
+	}
+
+	var cmd tea.Cmd
+	m.Viewport, cmd = m.Viewport.Update(msg)
+	return cmd
+}
+
 func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
 	m.State = PagerStateErrorMessage
 	m.StatusMessage = message
