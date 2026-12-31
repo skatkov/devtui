@@ -11,6 +11,7 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "JSON to TOON Converter"
@@ -32,6 +33,10 @@ func NewJsonToonModel(common *ui.CommonModel) JsonToonModel {
 }
 
 func (m JsonToonModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -108,6 +113,7 @@ func (m *JsonToonModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JsonToonModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

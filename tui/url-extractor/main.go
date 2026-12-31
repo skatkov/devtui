@@ -36,6 +36,9 @@ func NewURLExtractorModel(common *ui.CommonModel) *URLExtractorModel {
 }
 
 func (m *URLExtractorModel) Init() tea.Cmd {
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -103,6 +106,7 @@ func (m *URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *URLExtractorModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")
@@ -117,6 +121,7 @@ func (m *URLExtractorModel) View() tea.View {
 
 func (m *URLExtractorModel) SetContent(content string) error {
 	constrain.Fails()
+	constrain.Needs()
 	m.Content = content
 
 	// Extract URLs based on mode

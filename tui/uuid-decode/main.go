@@ -13,6 +13,7 @@ import (
 	"github.com/skatkov/devtui/internal/uuidutil"
 
 	tea "charm.land/bubbletea/v2"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "UUID Decoder"
@@ -47,6 +48,7 @@ func (m *UUIDDecode) Init() tea.Cmd {
 }
 
 func (m *UUIDDecode) View() tea.View {
+	constrain.Needs()
 	s := m.common.Styles
 	switch m.form.State {
 	case huh.StateCompleted:

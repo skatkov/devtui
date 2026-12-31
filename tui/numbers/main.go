@@ -14,6 +14,7 @@ import (
 	"github.com/skatkov/devtui/internal/ui"
 
 	tea "charm.land/bubbletea/v2"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "Number Base Converter"
@@ -108,6 +109,7 @@ func (m NumbersModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m NumbersModel) View() tea.View {
+	constrain.Needs()
 	s := m.common.Styles
 	switch m.form.State {
 	case huh.StateCompleted:

@@ -14,6 +14,7 @@ import (
 	"github.com/skatkov/devtui/internal/csv2md"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "CSV to Markdown Table Converter"
@@ -33,6 +34,10 @@ func NewCSV2MDModel(common *ui.CommonModel) CSV2MDModel {
 }
 
 func (m CSV2MDModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -93,6 +98,7 @@ func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSV2MDModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")
@@ -106,6 +112,7 @@ func (m CSV2MDModel) View() tea.View {
 }
 
 func (m *CSV2MDModel) SetContent(content string) error {
+	constrain.Needs()
 	m.Content = content
 
 	reader := csv.NewReader(strings.NewReader(content))

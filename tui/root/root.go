@@ -3,6 +3,7 @@ package root
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 type RootModel struct {
@@ -76,5 +77,6 @@ func (m RootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m RootModel) View() tea.View {
+	constrain.Needs()
 	return ui.WithAltScreen(m.currentView.View())
 }
