@@ -27,10 +27,6 @@ func NewCSVJsonModel(common *ui.CommonModel) CSVJsonModel {
 }
 
 func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -40,34 +36,13 @@ func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "csv")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.paste(content, err))
+			return m, m.paste(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
-		if msg.Err != nil {
-			return m, m.ShowErrorMessage(msg.Err.Error())
-		} else {
-			err := m.SetContent(msg.Content)
-
-			if err != nil {
-				cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage("Pasted. Press 'c' to copy result."))
-			}
-		}
-
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.paste(msg.Content, msg.Err)
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 func (m CSVJsonModel) View() tea.View {

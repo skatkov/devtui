@@ -1,7 +1,6 @@
 package json2toon
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -32,10 +31,6 @@ func NewJsonToonModel(common *ui.CommonModel) JsonToonModel {
 }
 
 func (m JsonToonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -47,14 +42,13 @@ func (m JsonToonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "i":
 			// Toggle indent between 2 and 4
 			m.indent = 6 - m.indent
-			if m.Content != "" {
-				err := m.SetContent(m.Content)
-				if err != nil {
-					cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-				} else {
-					cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Indent: %d spaces", m.indent)))
-				}
+			if m.Content == "" {
+				return m, nil
 			}
+			if err := m.SetContent(m.Content); err != nil {
+				return m, m.ShowErrorMessage(err.Error())
+			}
+			return m, m.ShowStatusMessage(fmt.Sprintf("Indent: %d spaces", m.indent))
 		case "l":
 			// Toggle length marker: "" or "#"
 			if m.lengthMarker == "" {
@@ -62,34 +56,25 @@ func (m JsonToonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				m.lengthMarker = ""
 			}
-			if m.Content != "" {
-				err := m.SetContent(m.Content)
-				if err != nil {
-					cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-				} else {
-					status := "off"
-					if m.lengthMarker != "" {
-						status = "on"
-					}
-					cmds = append(cmds, m.ShowStatusMessage("Length marker: "+status))
-				}
+			if m.Content == "" {
+				return m, nil
 			}
+			if err := m.SetContent(m.Content); err != nil {
+				return m, m.ShowErrorMessage(err.Error())
+			}
+			status := "off"
+			if m.lengthMarker != "" {
+				status = "on"
+			}
+			return m, m.ShowStatusMessage("Length marker: " + status)
 		case "v":
-			cmds = append(cmds, m.loadContent(clipboard.Paste()))
+			return m, m.loadContent(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
 	case editor.EditorFinishedMsg:
-		cmds = append(cmds, m.loadContent(msg.Content, msg.Err))
-
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.loadContent(msg.Content, msg.Err)
 	}
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
 
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 // loadContent shows content from the clipboard or editor, or the error that came with it.
@@ -117,16 +102,11 @@ func (m *JsonToonModel) SetContent(content string) error {
 	}
 
 	toonStr, err := ConvertWithOptions(content, opts)
-
 	if err != nil {
 		return fmt.Errorf("error converting JSON to TOON: %v", err)
-	} else {
-		m.FormattedContent = toonStr
 	}
-
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
+	m.FormattedContent = toonStr
+	m.Viewport.SetContent(m.FormattedContent)
 	return nil
 }
 

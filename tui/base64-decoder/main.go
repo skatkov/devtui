@@ -2,8 +2,6 @@
 package base64decoder
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/skatkov/devtui/internal/base64"
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -26,10 +24,6 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 }
 
 func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -40,33 +34,19 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "base64")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.paste(content, err))
+			return m, m.paste(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
-		} else {
-			err := m.SetContent(msg.Content)
-
-			if err != nil {
-				cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage("Content decoded. Press 'c' to copy result."))
-			}
 		}
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		if err := m.SetContent(msg.Content); err != nil {
+			return m, m.ShowErrorMessage(err.Error())
+		}
+		return m, m.ShowStatusMessage("Content decoded. Press 'c' to copy result.")
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 func (m Base64Model) View() tea.View {
@@ -83,11 +63,7 @@ func (m *Base64Model) SetContent(content string) error {
 	}
 
 	m.FormattedContent = result
-
-	// Set content in viewport
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
+	m.Viewport.SetContent(m.FormattedContent)
 
 	return nil
 }

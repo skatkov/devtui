@@ -27,10 +27,6 @@ func NewTomlJsonModel(common *ui.CommonModel) TomlJsonModel {
 }
 
 func (m TomlJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -40,22 +36,13 @@ func (m TomlJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "toml")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.applyContent(content, err))
+			return m, m.applyContent(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
 	case editor.EditorFinishedMsg:
-		cmds = append(cmds, m.applyContent(msg.Content, msg.Err))
-
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.applyContent(msg.Content, msg.Err)
 	}
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
 
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 // applyContent shows content read from the clipboard or editor, or the error that occurred.

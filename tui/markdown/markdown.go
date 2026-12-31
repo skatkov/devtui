@@ -21,40 +21,24 @@ func NewMarkdownModel(common *ui.CommonModel) MarkdownModel {
 }
 
 func (m MarkdownModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
-
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		// First check common keys
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
 			return m, cmd
 		}
 
-		// Then handle module-specific keys
 		switch msg.String() {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "md")
 		case "v":
 			content, err := clipboard.Paste()
-			cmds = append(cmds, m.applyContent(content, err, "Pasted contents"))
+			return m, m.applyContent(content, err, "Pasted contents")
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
-		cmds = append(cmds, m.applyContent(msg.Content, msg.Err, "Markdown content edited"))
-	case tea.WindowSizeMsg:
-		cmd = m.HandleWindowSizeMsg(msg)
-		cmds = append(cmds, cmd)
+		return m, m.applyContent(msg.Content, msg.Err, "Markdown content edited")
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 // applyContent shows content read from the clipboard or editor, or the error that occurred.

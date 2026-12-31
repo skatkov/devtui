@@ -4,7 +4,6 @@ package base64encoder
 import (
 	"strings"
 
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/skatkov/devtui/internal/base64"
@@ -28,10 +27,6 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 }
 
 func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var (
-		cmd  tea.Cmd
-		cmds []tea.Cmd
-	)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		if cmd, handled := m.HandleCommonKeys(msg); handled {
@@ -42,43 +37,21 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "e":
 			return m, editor.OpenEditor(m.Content, "txt")
 		case "v":
-			content, err := clipboard.Paste()
-			cmds = append(cmds, m.paste(content, err))
+			return m, m.paste(clipboard.Paste())
 		}
-	case ui.StatusMessageTimeoutMsg:
-		m.State = ui.PagerStateBrowse
-
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
 		}
 		m.SetContent(msg.Content)
-		cmds = append(cmds, m.ShowStatusMessage("Content encoded. Press 'c' to copy result."))
+		return m, m.ShowStatusMessage("Content encoded. Press 'c' to copy result.")
 	case tea.WindowSizeMsg:
-		// Handle window size change with custom logic for re-wrapping
-		m.Common.Width = msg.Width
-		m.Common.Height = msg.Height
-
-		m.SetSize(msg.Width, msg.Height)
-
-		if !m.Ready {
-			m.Viewport = viewport.New(
-				viewport.WithWidth(msg.Width),
-				viewport.WithHeight(msg.Height-ui.StatusBarHeight),
-			)
-			m.Ready = true
-		} else {
-			m.SetSize(msg.Width, msg.Height)
-		}
-
-		// Re-wrap content with new width
+		cmd := m.HandleWindowSizeMsg(msg)
 		m.SetContent(m.Content)
+		return m, cmd
 	}
 
-	m.Viewport, cmd = m.Viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	return m, tea.Batch(cmds...)
+	return m, m.UpdatePager(msg)
 }
 
 func (m Base64Model) View() tea.View {
