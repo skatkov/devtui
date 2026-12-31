@@ -6,9 +6,11 @@ import (
 
 	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
+	"miren.dev/proof/constrain"
 )
 
 func ReadFromArgsOrStdin(cmd *cobra.Command, args []string) (string, error) {
+	constrain.Ensures(func(_ string, err error) bool { return len(args) == 0 || err == nil })
 	if len(args) > 0 {
 		return args[0], nil
 	}
@@ -22,6 +24,7 @@ func ReadFromArgsOrStdin(cmd *cobra.Command, args []string) (string, error) {
 }
 
 func ReadBytesFromArgsOrStdin(cmd *cobra.Command, args []string) ([]byte, error) {
+	constrain.Ensures(func(_ []byte, err error) bool { return len(args) == 0 || err == nil })
 	if len(args) > 0 {
 		return []byte(args[0]), nil
 	}
