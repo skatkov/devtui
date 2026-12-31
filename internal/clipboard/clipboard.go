@@ -8,7 +8,12 @@ import (
 	"runtime"
 
 	"github.com/tiagomelo/go-clipboard/clipboard"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs(constrain.Fs, constrain.Env, constrain.Proc)
+}
 
 // copyText and pasteText reach the system clipboard; tests replace them.
 var (
@@ -36,6 +41,8 @@ func Paste() (string, error) {
 
 // enhanceError adds helpful context to clipboard errors based on the OS and session type
 func enhanceError(originalErr error, operation, goos, sessionType string) error {
+	constrain.Needs()
+	constrain.Requires(func() bool { return originalErr != nil })
 	if goos != "linux" {
 		// On non-Linux systems, return the original error
 		return fmt.Errorf("clipboard %s failed: %w", operation, originalErr)

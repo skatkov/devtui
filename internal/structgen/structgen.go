@@ -4,7 +4,12 @@ import (
 	"io"
 
 	"github.com/twpayne/go-jsonstruct/v3"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs(constrain.Fs)
+}
 
 // JSONToGoStruct converts JSON input into a Go struct definition.
 func JSONToGoStruct(input io.Reader) (string, error) {

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// FuzzProofDecode checks Decode's Ensures, from uuidutil.go:21, on inputs that meet its Requires.
+// FuzzProofDecode checks Decode's Ensures, from uuidutil.go:25, on inputs that meet its Requires.
 func FuzzProofDecode(proofF *testing.F) {
 	proofF.Add([]byte(""))
 	proofF.Add([]byte("a"))
@@ -28,7 +28,7 @@ func FuzzProofDecode(proofF *testing.F) {
 		{
 			fields := proofR0
 			if !(len(fields) == 0 || 5 <= len(fields)) {
-				proofT.Errorf("Decode(%v) = %v, which breaks the Ensures at %s: %s", id, proofR0, "uuidutil.go:23", "len(fields) == 0 || 5 <= len(fields)")
+				proofT.Errorf("Decode(%v) = %v, which breaks the Ensures at %s: %s", id, proofR0, "uuidutil.go:26", "len(fields) == 0 || 5 <= len(fields)")
 			}
 		}
 	})

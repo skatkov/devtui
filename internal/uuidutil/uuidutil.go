@@ -11,6 +11,10 @@ import (
 	"miren.dev/proof/constrain"
 )
 
+func _() {
+	constrain.Needs()
+}
+
 // Field represents a decoded UUID field.
 type Field struct {
 	Name  string `json:"name"`
@@ -19,7 +23,6 @@ type Field struct {
 
 // Decode extracts human-readable fields from a UUID.
 func Decode(id uuid.UUID) []Field {
-	constrain.Needs()
 	constrain.Ensures(func(fields []Field) bool { return len(fields) == 0 || 5 <= len(fields) })
 	if id == uuid.Nil {
 		return nil
@@ -57,7 +60,6 @@ func Decode(id uuid.UUID) []Field {
 
 // FieldsToRows converts decoded fields into table rows.
 func FieldsToRows(fields []Field) [][]string {
-	constrain.Needs()
 	constrain.Ensures(func(rows [][]string) bool { return len(rows) == len(fields) })
 	constrain.NoPanic()
 	constrain.Terminates()
@@ -70,6 +72,7 @@ func FieldsToRows(fields []Field) [][]string {
 
 // Generate creates a UUID for the requested version.
 func Generate(version int, namespace string) (uuid.UUID, error) {
+	constrain.Needs(constrain.Clock, constrain.Random, constrain.Net, constrain.Proc)
 	switch version {
 	case 1:
 		return uuid.NewUUID()
