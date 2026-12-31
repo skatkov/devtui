@@ -26,6 +26,12 @@ func TestValidateCronExpression(t *testing.T) {
 		{"out of range minute", "99 * * * *", "invalid cron expression: failed to parse CRON expression"},
 		{"sunday as zero", "0 0 * * 0", ""},
 		{"range with step", "0-30/5 * * * *", ""},
+		{"list of numbers", "0 9,17 * * *", ""},
+		{"list of names", "0 9 * * MON,WED,FRI", ""},
+		{"list of ranges", "0 0 1-5,10-15 * *", ""},
+		{"list of numbers and ranges", "0 9 * * 1,3-5", ""},
+		{"list with trailing comma", "0 9, * * *", "invalid cron expression format"},
+		{"list with empty entry", "0 9,,17 * * *", "invalid cron expression format"},
 		{"trailing garbage", "*/5 * * * *.", "invalid cron expression format"},
 		{"unsupported macro", "@daily", "invalid cron expression format"},
 	}
