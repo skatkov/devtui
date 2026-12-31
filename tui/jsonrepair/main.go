@@ -3,7 +3,6 @@ package jsonrepair
 import (
 	"bytes"
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	jsonrepair "github.com/RealAlexandreAI/json-repair"
@@ -26,10 +25,6 @@ func NewJSONRepairModel(common *ui.CommonModel) JSONRepairModel {
 	}
 
 	return model
-}
-
-func (m JSONRepairModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m JSONRepairModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -77,16 +72,7 @@ func (m *JSONRepairModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JSONRepairModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *JSONRepairModel) SetContent(content string) error {

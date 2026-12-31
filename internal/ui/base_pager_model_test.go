@@ -90,6 +90,40 @@ func TestNewViewUsesAltScreen(t *testing.T) {
 	}
 }
 
+func TestRenderView(t *testing.T) {
+	t.Parallel()
+
+	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "T")
+	m.Content = "body"
+	m.HandleWindowSizeMsg(tea.WindowSizeMsg{Width: 40, Height: 10})
+
+	helpCalls := 0
+	helpView := func() string {
+		helpCalls++
+		return "custom help"
+	}
+
+	withoutHelp := m.RenderView(helpView)
+	if !withoutHelp.AltScreen {
+		t.Fatal("expected alt screen view")
+	}
+	if helpCalls != 0 {
+		t.Fatalf("expected helpView not to be called when hidden, got %d calls", helpCalls)
+	}
+	if want := m.Viewport.View() + "\n" + m.StatusBarView(); withoutHelp.Content != want {
+		t.Fatalf("RenderView() without help = %q, want %q", withoutHelp.Content, want)
+	}
+
+	m.ShowHelp = true
+	withHelp := m.RenderView(helpView)
+	if helpCalls != 1 {
+		t.Fatalf("expected helpView to be called once when shown, got %d calls", helpCalls)
+	}
+	if want := m.Viewport.View() + "\n" + m.StatusBarView() + "\ncustom help"; withHelp.Content != want {
+		t.Fatalf("RenderView() with help = %q, want %q", withHelp.Content, want)
+	}
+}
+
 func TestHandleCommonKeys(t *testing.T) {
 	t.Parallel()
 

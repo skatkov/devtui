@@ -2,8 +2,6 @@ package yaml
 
 import (
 	"bytes"
-	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/quick"
@@ -26,10 +24,6 @@ func NewYamlModel(common *ui.CommonModel) YamlModel {
 	}
 
 	return model
-}
-
-func (m YamlModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m YamlModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -64,16 +58,7 @@ func (m YamlModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m YamlModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *YamlModel) SetContent(content string) error {

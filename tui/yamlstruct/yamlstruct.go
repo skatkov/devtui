@@ -2,7 +2,6 @@ package yamlstruct
 
 import (
 	"bytes"
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -26,10 +25,6 @@ func NewYamlStructModel(common *ui.CommonModel) YamlStructModel {
 	}
 
 	return model
-}
-
-func (m YamlStructModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m YamlStructModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -66,16 +61,7 @@ func (m YamlStructModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m YamlStructModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *YamlStructModel) SetContent(content string) error {

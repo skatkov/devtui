@@ -32,10 +32,6 @@ func NewCSV2MDModel(common *ui.CommonModel) CSV2MDModel {
 	return model
 }
 
-func (m CSV2MDModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
-}
-
 func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
 		cmd  tea.Cmd
@@ -93,16 +89,7 @@ func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m CSV2MDModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *CSV2MDModel) SetContent(content string) error {

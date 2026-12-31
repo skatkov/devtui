@@ -31,10 +31,6 @@ func NewJsonToonModel(common *ui.CommonModel) JsonToonModel {
 	return model
 }
 
-func (m JsonToonModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
-}
-
 func (m JsonToonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
 		cmd  tea.Cmd
@@ -108,16 +104,7 @@ func (m *JsonToonModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JsonToonModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *JsonToonModel) SetContent(content string) error {

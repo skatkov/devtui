@@ -31,10 +31,6 @@ func NewTSV2MDModel(common *ui.CommonModel) TSV2MDModel {
 	return model
 }
 
-func (m TSV2MDModel) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
-}
-
 func (m TSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var (
 		cmd  tea.Cmd
@@ -92,16 +88,7 @@ func (m *TSV2MDModel) applyContent(content string, err error) tea.Cmd {
 }
 
 func (m TSV2MDModel) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *TSV2MDModel) SetContent(content string) error {

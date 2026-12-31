@@ -3,8 +3,6 @@ package base64decoder
 
 import (
 	"bytes"
-	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/skatkov/devtui/internal/base64"
@@ -25,10 +23,6 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 	}
 
 	return model
-}
-
-func (m Base64Model) Init() tea.Cmd {
-	return m.BasePagerModel.Init()
 }
 
 func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -76,16 +70,7 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Base64Model) View() tea.View {
-	var b strings.Builder
-
-	fmt.Fprint(&b, m.Viewport.View()+"\n")
-	fmt.Fprint(&b, m.StatusBarView())
-
-	if m.ShowHelp {
-		fmt.Fprint(&b, "\n"+m.helpView())
-	}
-
-	return m.NewView(b.String())
+	return m.RenderView(m.helpView)
 }
 
 func (m *Base64Model) SetContent(content string) error {

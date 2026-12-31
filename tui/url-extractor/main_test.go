@@ -14,8 +14,14 @@ const sampleText = "see https://a.com and example.org, then https://a.com and ht
 
 func newTestModel() *URLExtractorModel {
 	model := NewURLExtractorModel(&ui.CommonModel{Width: 80, Height: 24})
-	model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	return model
+	updateModel(&model, tea.WindowSizeMsg{Width: 80, Height: 24})
+	return &model
+}
+
+func updateModel(model *URLExtractorModel, msg tea.Msg) tea.Cmd {
+	next, cmd := model.Update(msg)
+	*model = next.(URLExtractorModel)
+	return cmd
 }
 
 func keypress(text string) tea.KeyPressMsg {
@@ -137,7 +143,7 @@ func TestUpdateTogglesStrictMode(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if _, cmd := model.Update(keypress("s")); cmd == nil {
+		if cmd := updateModel(model, keypress("s")); cmd == nil {
 			t.Fatal("expected a status message command")
 		}
 		if model.StrictMode != tt.strict {
@@ -157,7 +163,7 @@ func TestUpdateTogglesStrictModeWithoutContent(t *testing.T) {
 
 	model := newTestModel()
 	for _, want := range []string{"Switched to strict mode.", "Switched to relaxed mode."} {
-		model.Update(keypress("s"))
+		updateModel(model, keypress("s"))
 		if model.State != ui.PagerStateStatusMessage || model.StatusMessage != want {
 			t.Fatalf("expected %q, got state %v message %q", want, model.State, model.StatusMessage)
 		}
@@ -171,7 +177,7 @@ func TestUpdateEditorFinished(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	if _, cmd := model.Update(editor.EditorFinishedMsg{Content: sampleText}); cmd == nil {
+	if cmd := updateModel(model, editor.EditorFinishedMsg{Content: sampleText}); cmd == nil {
 		t.Fatal("expected a status message command")
 	}
 	if model.State != ui.PagerStateStatusMessage || model.StatusMessage != "URLs extracted. Press 'c' to copy result." {
@@ -186,7 +192,7 @@ func TestUpdateEditorFinishedWithError(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	model.Update(editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: sampleText})
+	updateModel(model, editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: sampleText})
 	if model.State != ui.PagerStateErrorMessage || model.StatusMessage != "editor failed" {
 		t.Fatalf("expected editor error, got state %v message %q", model.State, model.StatusMessage)
 	}
@@ -200,7 +206,7 @@ func TestUpdateStatusMessageTimeout(t *testing.T) {
 
 	model := newTestModel()
 	model.State = ui.PagerStateStatusMessage
-	model.Update(ui.StatusMessageTimeoutMsg{})
+	updateModel(model, ui.StatusMessageTimeoutMsg{})
 	if model.State != ui.PagerStateBrowse {
 		t.Fatalf("expected browse state, got %v", model.State)
 	}
@@ -217,7 +223,7 @@ func TestUpdateScrollsViewport(t *testing.T) {
 	if err := model.SetContent(input.String()); err != nil {
 		t.Fatalf("SetContent() error = %v", err)
 	}
-	model.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
+	updateModel(model, tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if offset := model.Viewport.YOffset(); offset != 1 {
 		t.Fatalf("expected viewport offset 1, got %d", offset)
 	}
@@ -230,7 +236,7 @@ func TestViewTogglesHelp(t *testing.T) {
 	if strings.Contains(model.View().Content, "copy URLs") {
 		t.Fatal("expected help to be hidden")
 	}
-	if _, cmd := model.Update(keypress("?")); cmd != nil {
+	if cmd := updateModel(model, keypress("?")); cmd != nil {
 		t.Fatal("expected no command when toggling help")
 	}
 	view := model.View()

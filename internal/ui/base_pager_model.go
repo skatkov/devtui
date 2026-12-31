@@ -76,6 +76,21 @@ func (m BasePagerModel) NewView(content string) tea.View {
 	return v
 }
 
+func (m BasePagerModel) RenderView(helpView func() string) tea.View {
+	var b strings.Builder
+
+	b.WriteString(m.Viewport.View())
+	b.WriteByte('\n')
+	b.WriteString(m.StatusBarView())
+
+	if m.ShowHelp {
+		b.WriteByte('\n')
+		b.WriteString(helpView())
+	}
+
+	return m.NewView(b.String())
+}
+
 func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 	m.Common.Width = msg.Width
 	m.Common.Height = msg.Height
