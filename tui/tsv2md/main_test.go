@@ -82,7 +82,7 @@ func TestEditorFinishedInvalidTSVShowsError(t *testing.T) {
 	next, _ := m.Update(editor.EditorFinishedMsg{Content: "a\"b\tc"})
 	got := next.(TSV2MDModel)
 
-	if got.State != ui.PagerStateErrorMessage || !strings.Contains(got.StatusMessage, "error reading TSV") {
+	if got.State != ui.PagerStateErrorMessage || !strings.Contains(got.StatusMessage, "non-quoted-field") {
 		t.Fatalf("expected parsing error message, got state %v and %q", got.State, got.StatusMessage)
 	}
 }
@@ -147,8 +147,8 @@ func TestSetContentEmptyReturnsError(t *testing.T) {
 	t.Parallel()
 
 	m := NewTSV2MDModel(&ui.CommonModel{Width: 80, Height: 24})
-	if err := m.SetContent(""); err == nil || err.Error() != "empty result" {
-		t.Fatalf("expected empty result error, got %v", err)
+	if err := m.SetContent(""); err == nil || err.Error() != "empty content" {
+		t.Fatalf("expected empty content error, got %v", err)
 	}
 }
 
@@ -193,7 +193,7 @@ func TestAlignKeyInvalidTSVShowsError(t *testing.T) {
 	next, _ := m.Update(tea.KeyPressMsg(tea.Key{Code: 'a', Text: "a"}))
 	got := next.(TSV2MDModel)
 
-	if got.State != ui.PagerStateErrorMessage || !strings.Contains(got.StatusMessage, "error reading TSV") {
+	if got.State != ui.PagerStateErrorMessage || !strings.Contains(got.StatusMessage, "non-quoted-field") {
 		t.Fatalf("expected read error message, got state %v and %q", got.State, got.StatusMessage)
 	}
 }

@@ -96,3 +96,64 @@ func TestConvert(t *testing.T) {
 		})
 	}
 }
+
+func TestConvertDelimited(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		content string
+		comma   rune
+		aligned bool
+		want    string
+		wantErr bool
+	}{
+		{
+			name:    "aligned_csv",
+			content: "name,age\nAl,3",
+			comma:   ',',
+			aligned: true,
+			want:    "| name | age | \n| ---- | --- | \n| Al   | 3   | ",
+		},
+		{
+			name:    "unaligned_tsv",
+			content: "id\tname\n1\tbob",
+			comma:   '\t',
+			aligned: false,
+			want:    "| id | name | \n| --- | --- | \n| 1 | bob | ",
+		},
+		{
+			name:    "single_row",
+			content: "a,b\n",
+			comma:   ',',
+			aligned: false,
+			want:    "| a | b | \n| --- | --- | ",
+		},
+		{
+			name:    "empty_input",
+			content: "",
+			comma:   ',',
+			wantErr: true,
+		},
+		{
+			name:    "invalid_quotes",
+			content: "a\n\"x",
+			comma:   ',',
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := ConvertDelimited(tt.content, tt.comma, tt.aligned)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ConvertDelimited() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Fatalf("ConvertDelimited() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
