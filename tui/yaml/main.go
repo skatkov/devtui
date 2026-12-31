@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 	"github.com/skatkov/devtui/internal/yamlfmt"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "YAML Formatter"
@@ -30,10 +29,6 @@ func NewYamlModel(common *ui.CommonModel) YamlModel {
 }
 
 func (m YamlModel) Init() tea.Cmd {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -69,7 +64,6 @@ func (m YamlModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m YamlModel) View() tea.View {
-	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

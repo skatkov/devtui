@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "XML Formatter"
@@ -30,10 +29,6 @@ func NewXMLFormatterModel(common *ui.CommonModel) XMLFormatterModel {
 }
 
 func (m XMLFormatterModel) Init() tea.Cmd {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -70,7 +65,6 @@ func (m XMLFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m XMLFormatterModel) View() tea.View {
-	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

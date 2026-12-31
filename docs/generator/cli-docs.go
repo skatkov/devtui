@@ -11,7 +11,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/cobra/doc"
-	"miren.dev/proof/constrain"
 )
 
 func generateMarkdownForCommand(cmd *cobra.Command, sitePath string) {
@@ -54,8 +53,6 @@ description: %q
 
 // cleanMarkdown removes the cobra title, footer and SEE ALSO section and tidies code blocks.
 func cleanMarkdown(content string) string {
-	constrain.Terminates()
-	constrain.Needs()
 	lines := strings.Split(content, "\n")
 	processedLines := make([]string, 0, len(lines))
 	inSeeAlso := false
@@ -150,8 +147,6 @@ func cliDescription(c *cobra.Command) string {
 
 // lowerFirst lowercases the first letter unless the word looks like an acronym.
 func lowerFirst(s string) string {
-	constrain.Terminates()
-	constrain.Needs()
 	r := []rune(s)
 	if len(r) < 2 || !unicode.IsLower(r[1]) {
 		return s

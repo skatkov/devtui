@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "JSON to TOML Converter"
@@ -117,6 +116,5 @@ func (m JsonTomlModel) helpView() string {
 }
 
 func Convert(jsonContent string) (string, error) {
-	constrain.Needs()
 	return converter.JSONToTOML(jsonContent)
 }

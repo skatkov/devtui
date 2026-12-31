@@ -10,7 +10,6 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "Markdown Renderer"
@@ -91,7 +90,6 @@ func (m MarkdownModel) View() tea.View {
 }
 
 func (m *MarkdownModel) SetContent(content string) error {
-	constrain.Fails()
 	m.Content = content
 
 	if content == "" {

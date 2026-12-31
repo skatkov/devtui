@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"miren.dev/proof/constrain"
 )
 
 // These variables are populated by goreleaser during build.
@@ -16,7 +15,6 @@ var (
 
 // GetVersionShort returns a short version string suitable for single-line output.
 func GetVersionShort() string {
-	constrain.Needs()
 	return fmt.Sprintf("%s (commit: %s, built: %s)", version, commit, date)
 }
 

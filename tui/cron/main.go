@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/ui"
 
 	tea "charm.land/bubbletea/v2"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "Cron Job Parser"
@@ -51,7 +50,6 @@ func NewCronModel(common *ui.CommonModel) *CronModel {
 }
 
 func validateCronExpression(str string) error {
-	constrain.Needs()
 	// First validate with regexp
 	if !cronPattern.MatchString(str) {
 		return errors.New("invalid cron expression format")
@@ -65,7 +63,6 @@ func validateCronExpression(str string) error {
 }
 
 func describeCron(expression string, options ...cron.Option) (string, error) {
-	constrain.Needs()
 	expr, err := cron.NewDescriptor(options...)
 	if err != nil {
 		return "", err

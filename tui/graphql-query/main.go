@@ -14,7 +14,6 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
 	"github.com/vektah/gqlparser/v2/parser"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "GraphQL Query Formatter"
@@ -124,7 +123,6 @@ func (m GraphQLQueryModel) helpView() string {
 }
 
 func formatGraphQL(content string) string {
-	constrain.Needs()
 	// Parse the query
 	query, err := parser.ParseQuery(&ast.Source{Input: content})
 	if err != nil {

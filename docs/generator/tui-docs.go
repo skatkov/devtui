@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"miren.dev/proof/constrain"
 )
 
 type TUIModule struct {
@@ -121,7 +119,6 @@ func extractModuleInfo(modulePath, moduleName string) (*TUIModule, error) {
 }
 
 func extractKeyBindings(content string) []KeyBinding {
-	constrain.Needs()
 	var bindings []KeyBinding
 
 	// Look for col1 array definitions in helpView functions
@@ -156,10 +153,6 @@ func extractKeyBindings(content string) []KeyBinding {
 }
 
 func extractDescription(module *TUIModule) string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	// Generate description based on title
 	if module != nil && module.Title != "" {
 		return generateDescriptionFromTitle(module.Title)
@@ -169,10 +162,6 @@ func extractDescription(module *TUIModule) string {
 }
 
 func generateDescriptionFromTitle(title string) string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	title = strings.ToLower(title)
 
 	if strings.Contains(title, "formatter") {

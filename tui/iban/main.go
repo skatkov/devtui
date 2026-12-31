@@ -13,7 +13,6 @@ import (
 	"github.com/skatkov/devtui/internal/ui"
 
 	tea "charm.land/bubbletea/v2"
-	"miren.dev/proof/constrain"
 )
 
 const Title = "IBAN Generator"
@@ -35,7 +34,6 @@ type CountryOption struct {
 }
 
 func getCountryOptions() []huh.Option[string] {
-	constrain.Needs()
 	countries := []CountryOption{
 		{"AD", "Andorra"},
 		{"AE", "United Arab Emirates"},
