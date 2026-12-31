@@ -6,7 +6,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/editor"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs(constrain.Fs, constrain.Env, constrain.Proc)
+}
 
 type EditorFinishedMsg struct {
 	Err     error
