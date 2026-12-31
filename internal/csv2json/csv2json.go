@@ -9,6 +9,9 @@ import (
 	"strings"
 )
 
+// maxArrayIndex caps sparse array padding to prevent integer overflow and excessive allocation.
+const maxArrayIndex = 10000
+
 // Convert converts CSV content to JSON.
 func Convert(content string) (string, error) {
 	reader := csv.NewReader(strings.NewReader(content))
@@ -77,7 +80,10 @@ func descend(internal map[string]any, part, attribute string) (map[string]any, e
 	if err != nil {
 		return nil, err
 	}
-	internalArray = padArray(internalArray, arrayIndex, func() any { return map[string]any{} })
+	internalArray, err = padArray(internalArray, arrayIndex, attribute, func() any { return map[string]any{} })
+	if err != nil {
+		return nil, err
+	}
 	if internalArray[arrayIndex] == nil {
 		internalArray[arrayIndex] = map[string]any{}
 	}
@@ -105,7 +111,10 @@ func assign(internal map[string]any, part, value, attribute string) error {
 	if err != nil {
 		return err
 	}
-	internalArray = padArray(internalArray, arrayIndex, func() any { return nil })
+	internalArray, err = padArray(internalArray, arrayIndex, attribute, func() any { return nil })
+	if err != nil {
+		return err
+	}
 	if nested, ok := internalArray[arrayIndex].(map[string]any); ok && len(nested) > 0 {
 		return fmt.Errorf("invalid CSV header %q: key %q[%d] is used as both object and scalar", attribute, key, arrayIndex)
 	}
@@ -128,11 +137,14 @@ func arrayAt(internal map[string]any, key, attribute string) ([]any, error) {
 }
 
 // padArray grows arr until index is in range, filling new slots with fill.
-func padArray(arr []any, index int, fill func() any) []any {
+func padArray(arr []any, index int, attribute string, fill func() any) ([]any, error) {
+	if index > maxArrayIndex {
+		return nil, fmt.Errorf("invalid CSV header %q: array index %d exceeds maximum %d", attribute, index, maxArrayIndex)
+	}
 	for range index + 1 - len(arr) {
 		arr = append(arr, fill())
 	}
-	return arr
+	return arr, nil
 }
 
 // arrayContentMatch splits "key[index]" into key and index; ok is false for plain keys.

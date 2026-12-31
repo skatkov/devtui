@@ -2,6 +2,8 @@ package csv2json
 
 import (
 	"encoding/json"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -248,11 +250,66 @@ func TestConvertMalformedArrayHeaderDoesNotPanic(t *testing.T) {
 	}
 }
 
+func TestConvertArrayIndexBounds(t *testing.T) {
+	t.Parallel()
+
+	t.Run("max_allowed_index_succeeds", func(t *testing.T) {
+		t.Parallel()
+
+		output, err := convertNoPanic(t, "a[10000]\nx\n")
+		if err != nil {
+			t.Fatalf("Convert(a[10000]) returned unexpected error: %v", err)
+		}
+
+		var got []map[string][]any
+		if err := json.Unmarshal([]byte(output), &got); err != nil {
+			t.Fatalf("invalid JSON output: %v", err)
+		}
+		if len(got) != 1 || len(got[0]["a"]) != 10001 || got[0]["a"][10000] != "x" {
+			t.Fatalf("unexpected array length %d or final element", len(got[0]["a"]))
+		}
+	})
+
+	tooLarge := []struct {
+		name  string
+		input string
+	}{
+		{
+			name:  "scalar_above_max",
+			input: "a[10001]\nx\n",
+		},
+		{
+			name:  "nested_above_max",
+			input: "a[10001].b\nx\n",
+		},
+		{
+			name:  "scalar_max_int_overflow",
+			input: fmt.Sprintf("a[%d]\nx\n", math.MaxInt),
+		},
+		{
+			name:  "nested_max_int_overflow",
+			input: fmt.Sprintf("a[%d].b\nx\n", math.MaxInt),
+		},
+	}
+
+	for _, tt := range tooLarge {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := convertNoPanic(t, tt.input)
+			if err == nil {
+				t.Fatalf("Convert(%q) expected error for oversized array index", tt.input)
+			}
+		})
+	}
+}
+
 func FuzzConvertDoesNotPanic(f *testing.F) {
 	f.Add("name,age\nAlice,30\n")
 	f.Add("a,a.b\n1,2\n")
 	f.Add("items[2].name\nhello\n")
 	f.Add("a[-2].b\nx\n")
+	f.Add("a[9223372036854775807]\nx\n")
 	f.Add("")
 	addCSVSeedsFromFiles(f, "example.csv")
 
