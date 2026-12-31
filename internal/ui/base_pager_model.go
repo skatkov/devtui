@@ -34,9 +34,10 @@ var copyToClipboard = clipboard.Copy
 
 func NewBasePagerModel(common *CommonModel, title string) BasePagerModel {
 	model := BasePagerModel{
-		Common: common,
-		Title:  title,
-		State:  PagerStateBrowse,
+		Common:   common,
+		Title:    title,
+		Viewport: viewport.New(),
+		State:    PagerStateBrowse,
 	}
 
 	model.SetSize(common.Width, common.Height)
@@ -92,17 +93,12 @@ func (m BasePagerModel) RenderView(helpView func() string) tea.View {
 }
 
 func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
-	m.Common.Width = msg.Width
-	m.Common.Height = msg.Height
-
 	m.SetSize(msg.Width, msg.Height)
 
 	if !m.Ready {
-		m.Viewport = viewport.New(
-			viewport.WithWidth(msg.Width),
-			viewport.WithHeight(msg.Height-StatusBarHeight),
-		)
-		m.Viewport.SetContent(m.Content)
+		if m.Viewport.GetContent() == "" {
+			m.Viewport.SetContent(m.Content)
+		}
 		m.Ready = true
 	}
 	return nil
