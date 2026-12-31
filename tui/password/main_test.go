@@ -60,11 +60,15 @@ func TestShowInterfaceInvalidLengthReturnsError(t *testing.T) {
 }
 
 func TestShowInterfaceGenerationErrorIsReturned(t *testing.T) {
-	scriptForms(t, "0\n1\n0\n")
+	for _, length := range []string{"0", "-1"} {
+		t.Run("length_"+length, func(t *testing.T) {
+			scriptForms(t, length+"\n1\n0\n")
 
-	err := showInterface(&PasswordConfig{Length: 12})
-	if err == nil || !strings.Contains(err.Error(), "failed to generate password") {
-		t.Fatalf("expected generation error, got %v", err)
+			err := showInterface(&PasswordConfig{Length: 12})
+			if err == nil || !strings.Contains(err.Error(), "failed to generate password") {
+				t.Fatalf("expected generation error for length %s, got %v", length, err)
+			}
+		})
 	}
 }
 
@@ -153,6 +157,15 @@ func TestGenerateSecurePasswordUnknownSetReturnsError(t *testing.T) {
 
 	if _, err := generateSecurePassword(&PasswordConfig{Length: 8, CharacterSets: []string{"unknown"}}); err == nil {
 		t.Fatal("expected error for unknown character set")
+	}
+}
+
+func TestGenerateSecurePasswordNegativeLengthReturnsError(t *testing.T) {
+	t.Parallel()
+
+	_, err := generateSecurePassword(&PasswordConfig{Length: -1, CharacterSets: []string{"lowercase"}})
+	if !errors.Is(err, errPasswordTooShort) {
+		t.Fatalf("expected %v, got %v", errPasswordTooShort, err)
 	}
 }
 
