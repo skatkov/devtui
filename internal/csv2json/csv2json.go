@@ -184,8 +184,8 @@ func arrayContentMatch(str string) (string, arrayIndex, bool, error) {
 			return str, none, false, nil
 		}
 		if index <= maxArrayIndex {
-			digit := int(c - '0') //gooze:ignore arithmetic reason="c is in '0'..'9' (48..57), where c%'0' equals c-'0'"
-			index = index*10 + digit
+			index = index*10 + int(c)
+			index -= '0'
 		}
 	}
 	if index > maxArrayIndex {
