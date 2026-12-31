@@ -84,14 +84,7 @@ func TestHelpColumnValueBounds(t *testing.T) {
 	}
 }
 
-func TestNewViewUsesAltScreen(t *testing.T) {
-	t.Parallel()
-
-	v := BasePagerModel{}.NewView("body")
-	if !v.AltScreen {
-		t.Fatal("expected alt screen view")
-	}
-}
+func nopSetContent(string) error { return nil }
 
 func TestSetHighlightedContent(t *testing.T) {
 	t.Parallel()
@@ -163,9 +156,9 @@ func TestHandleCommonKeys(t *testing.T) {
 			t.Parallel()
 
 			m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
-			cmd, handled := m.HandleCommonKeys(tt.key)
-			if !handled {
-				t.Fatalf("expected %q to be handled", tt.key.String())
+			cmd := m.RunPager(tt.key, "txt", nopSetContent)
+			if cmd == nil {
+				t.Fatalf("expected %q to return a command", tt.key.String())
 			}
 			if got := cmd(); got != tt.want {
 				t.Fatalf("expected %T, got %T", tt.want, got)
@@ -180,9 +173,9 @@ func TestHandleCommonKeysEscReturnsToList(t *testing.T) {
 	common := &CommonModel{Width: 80, Height: 24}
 	m := NewBasePagerModel(common, "Test")
 
-	cmd, handled := m.HandleCommonKeys(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if !handled {
-		t.Fatal("expected esc to be handled")
+	cmd := m.RunPager(tea.KeyPressMsg{Code: tea.KeyEscape}, "txt", nopSetContent)
+	if cmd == nil {
+		t.Fatal("expected esc to return a command")
 	}
 	msg, ok := cmd().(ReturnToListMsg)
 	if !ok || msg.Common != common {
@@ -195,9 +188,8 @@ func TestHandleCommonKeysQuestionMarkTogglesHelp(t *testing.T) {
 
 	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 
-	cmd, handled := m.HandleCommonKeys(tea.KeyPressMsg{Code: '?', Text: "?"})
-	if !handled || cmd != nil {
-		t.Fatalf("expected handled key without command, got handled=%v", handled)
+	if cmd := m.RunPager(tea.KeyPressMsg{Code: '?', Text: "?"}, "txt", nopSetContent); cmd != nil {
+		t.Fatalf("expected nil command, got %v", cmd)
 	}
 	if !m.ShowHelp {
 		t.Fatal("expected help to be shown")
@@ -209,9 +201,8 @@ func TestHandleCommonKeysIgnoresOtherKeys(t *testing.T) {
 
 	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 
-	cmd, handled := m.HandleCommonKeys(tea.KeyPressMsg{Code: 'x', Text: "x"})
-	if handled || cmd != nil {
-		t.Fatalf("expected unhandled key, got handled=%v", handled)
+	if cmd := m.RunPager(tea.KeyPressMsg{Code: 'x', Text: "x"}, "txt", nopSetContent); cmd != nil {
+		t.Fatalf("expected nil command for unhandled key, got %v", cmd)
 	}
 }
 
@@ -239,9 +230,8 @@ func TestHandleCommonKeysCopy(t *testing.T) {
 			m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 			m.FormattedContent = "formatted"
 
-			cmd, handled := m.HandleCommonKeys(tea.KeyPressMsg{Code: 'c', Text: "c"})
-			if !handled || cmd == nil {
-				t.Fatalf("expected handled key with command, got handled=%v", handled)
+			if cmd := m.RunPager(tea.KeyPressMsg{Code: 'c', Text: "c"}, "txt", nopSetContent); cmd == nil {
+				t.Fatal("expected copy key to return a command")
 			}
 			if copied != "formatted" {
 				t.Fatalf("expected formatted content to be copied, got %q", copied)
@@ -292,7 +282,7 @@ func TestHandleWindowSizeMsgPreservesFormattedViewportHelpAndScroll(t *testing.T
 	m.FormattedContent = strings.Repeat("formatted\n", 30)
 	m.Viewport.SetContent(m.FormattedContent)
 	m.ToggleHelp()
-	m.UpdatePager(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.RunPager(tea.KeyPressMsg{Code: tea.KeyDown}, "txt", nopSetContent)
 
 	m.HandleWindowSizeMsg(tea.WindowSizeMsg{Width: 50, Height: 20})
 	if !m.Ready {
@@ -306,33 +296,6 @@ func TestHandleWindowSizeMsgPreservesFormattedViewportHelpAndScroll(t *testing.T
 	}
 	if view := m.Viewport.View(); !strings.Contains(view, "formatted") || strings.Contains(view, "raw") {
 		t.Fatalf("expected formatted viewport content to be preserved, got %q", view)
-	}
-}
-
-func TestUpdatePager(t *testing.T) {
-	t.Parallel()
-
-	m := NewBasePagerModel(&CommonModel{}, "Test")
-	m.Content = strings.Repeat("line\n", 30)
-
-	if cmd := m.UpdatePager(tea.WindowSizeMsg{Width: 40, Height: 10}); cmd != nil {
-		t.Fatalf("expected nil resize command, got %v", cmd)
-	}
-	if !m.Ready || m.Viewport.Width() != 40 || m.Viewport.Height() != 9 {
-		t.Fatalf("expected ready 40x9 viewport, got ready=%v %dx%d", m.Ready, m.Viewport.Width(), m.Viewport.Height())
-	}
-
-	m.State = PagerStateStatusMessage
-	if cmd := m.UpdatePager(StatusMessageTimeoutMsg{}); cmd != nil {
-		t.Fatalf("expected nil timeout command, got %v", cmd)
-	}
-	if m.State != PagerStateBrowse {
-		t.Fatalf("expected browse state, got %v", m.State)
-	}
-
-	m.UpdatePager(tea.KeyPressMsg{Code: tea.KeyDown})
-	if offset := m.Viewport.YOffset(); offset != 1 {
-		t.Fatalf("expected viewport offset 1, got %d", offset)
 	}
 }
 
@@ -401,6 +364,11 @@ func TestHandlePagerInput(t *testing.T) {
 	m.HandlePagerInput(editor.EditorFinishedMsg{Err: errors.New("editor crash"), Content: "ignored"}, "yaml", "pasted", "edited", apply)
 	if m.Content != "from-editor" || m.State != PagerStateErrorMessage || m.StatusMessage != "editor crash" {
 		t.Fatalf("unexpected state after editor error: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
+	}
+
+	m.HandlePagerInput(tea.WindowSizeMsg{Width: 50, Height: 12}, "yaml", "pasted", "edited", apply)
+	if !m.Ready || m.Viewport.Width() != 50 || m.Viewport.Height() != 11 {
+		t.Fatalf("expected 50x11 viewport, got ready=%v %dx%d", m.Ready, m.Viewport.Width(), m.Viewport.Height())
 	}
 
 	m.HandlePagerInput(tea.KeyPressMsg{Code: tea.KeyDown}, "yaml", "pasted", "edited", apply)
@@ -491,12 +459,12 @@ func TestShowMessages(t *testing.T) {
 		t.Fatalf("got state %v message %q seq %d", m.State, m.StatusMessage, m.statusSeq)
 	}
 
-	m.UpdatePager(StatusMessageTimeoutMsg{seq: 1})
+	m.RunPager(StatusMessageTimeoutMsg{seq: 1}, "txt", nopSetContent)
 	if m.State != PagerStateErrorMessage {
 		t.Fatalf("expected stale timeout to be ignored, got %v", m.State)
 	}
 
-	m.UpdatePager(StatusMessageTimeoutMsg{seq: 2})
+	m.RunPager(StatusMessageTimeoutMsg{seq: 2}, "txt", nopSetContent)
 	if m.State != PagerStateBrowse {
 		t.Fatalf("expected matching timeout to reset state, got %v", m.State)
 	}

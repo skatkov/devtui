@@ -38,10 +38,6 @@ const (
 	PagerStateErrorMessage
 )
 
-type PagerStatusMsg struct {
-	Message string
-}
-
 type StatusMessageTimeoutMsg struct {
 	seq int
 }
