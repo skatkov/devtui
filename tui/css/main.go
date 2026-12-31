@@ -7,8 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/client9/csstool"
 
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -27,22 +25,7 @@ func NewCSSFormatterModel(common *ui.CommonModel) CSSFormatterModel {
 }
 
 func (m CSSFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "css")
-		case "v":
-			return m, m.paste(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.paste(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
+	return m, m.RunPager(msg, "css", m.SetContent)
 }
 
 func (m CSSFormatterModel) View() tea.View {
@@ -67,17 +50,6 @@ func (m *CSSFormatterModel) SetContent(content string) error {
 	}
 	m.SetHighlightedContent(outputBuf.String(), "css")
 	return nil
-}
-
-func (m *CSSFormatterModel) paste(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }
 
 func (m CSSFormatterModel) helpView() string {

@@ -45,30 +45,6 @@ func TestSetContentFormatsCSS(t *testing.T) {
 	}
 }
 
-func TestPasteFormatsContent(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	if cmd := m.paste(testCSS, nil); cmd == nil {
-		t.Fatal("expected status message command")
-	}
-	assertStatus(t, m, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result.")
-	if m.FormattedContent != testFormattedCSS {
-		t.Errorf("expected formatted content %q, got %q", testFormattedCSS, m.FormattedContent)
-	}
-}
-
-func TestPasteShowsClipboardError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.paste(testCSS, errors.New("no clipboard"))
-	assertStatus(t, m, ui.PagerStateErrorMessage, "no clipboard")
-	if m.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", m.Content)
-	}
-}
-
 func TestEditorFinishedMsgFormatsContent(t *testing.T) {
 	t.Parallel()
 

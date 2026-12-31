@@ -7,8 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -27,33 +25,7 @@ func NewTomlFormatModel(common *ui.CommonModel) TomlFormatModel {
 }
 
 func (m TomlFormatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "toml")
-		case "v":
-			return m, m.applyContent(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.applyContent(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
-}
-
-// applyContent shows content read from the clipboard or editor, or the error that occurred.
-func (m *TomlFormatModel) applyContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
+	return m, m.RunPager(msg, "toml", m.SetContent)
 }
 
 func (m TomlFormatModel) View() tea.View {

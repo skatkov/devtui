@@ -4,8 +4,6 @@ package base64decoder
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/skatkov/devtui/internal/base64"
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -24,29 +22,12 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 }
 
 func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "base64")
-		case "v":
-			return m, m.paste(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		if msg.Err != nil {
-			return m, m.ShowErrorMessage(msg.Err.Error())
-		}
-		if err := m.SetContent(msg.Content); err != nil {
-			return m, m.ShowErrorMessage(err.Error())
-		}
-		return m, m.ShowStatusMessage("Content decoded. Press 'c' to copy result.")
-	}
-
-	return m, m.UpdatePager(msg)
+	return m, m.HandlePagerInput(
+		msg, "base64",
+		"Pasted and decoded. Press 'c' to copy result.",
+		"Content decoded. Press 'c' to copy result.",
+		m.SetContent,
+	)
 }
 
 func (m Base64Model) View() tea.View {
@@ -66,17 +47,6 @@ func (m *Base64Model) SetContent(content string) error {
 	m.Viewport.SetContent(m.FormattedContent)
 
 	return nil
-}
-
-func (m *Base64Model) paste(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted and decoded. Press 'c' to copy result.")
 }
 
 func (m Base64Model) helpView() string {

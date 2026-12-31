@@ -325,22 +325,7 @@ func NewMyModel(common *ui.CommonModel) MyModel {
 }
 
 func (m MyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-    switch msg := msg.(type) {
-    case tea.KeyPressMsg:
-        if cmd, handled := m.HandleCommonKeys(msg); handled {
-            return m, cmd
-        }
-        switch msg.String() {
-        case "e":
-            return m, editor.OpenEditor(m.Content, "json")
-        case "v":
-            // Paste from clipboard logic
-        }
-    case editor.EditorFinishedMsg:
-        // Handle editor close
-    }
-
-    return m, m.UpdatePager(msg)
+    return m, m.RunPager(msg, "json", m.SetContent)
 }
 
 func (m MyModel) View() tea.View {
@@ -618,7 +603,7 @@ func NewMyModel(common *ui.CommonModel) MyModel {
     }
 }
 
-// Implement Update (delegating fallback messages to m.UpdatePager(msg)),
+// Implement Update (via m.RunPager(msg, ext, m.SetContent)),
 // View (via m.RenderView(m.helpView)), SetContent, helpView
 // (Init is promoted from BasePagerModel)
 ```

@@ -124,30 +124,6 @@ func TestWindowSizeMsgKeepsScrollPosition(t *testing.T) {
 	}
 }
 
-func TestPasteEncodesContent(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(80, 24)
-	if cmd := m.paste("hello", nil); cmd == nil {
-		t.Fatal("expected status message command")
-	}
-	assertStatus(t, m, ui.PagerStateStatusMessage, "Pasted and encoded. Press 'c' to copy result.")
-	if m.FormattedContent != "aGVsbG8=" {
-		t.Errorf("expected formatted content %q, got %q", "aGVsbG8=", m.FormattedContent)
-	}
-}
-
-func TestPasteShowsClipboardError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(80, 24)
-	m.paste("hello", errors.New("no clipboard"))
-	assertStatus(t, m, ui.PagerStateErrorMessage, "no clipboard")
-	if m.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", m.Content)
-	}
-}
-
 func TestEditorFinishedMsgEncodesContent(t *testing.T) {
 	t.Parallel()
 

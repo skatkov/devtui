@@ -46,38 +46,6 @@ func TestSetContentFormatsQuery(t *testing.T) {
 	}
 }
 
-func TestLoadContentFormatsContent(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	if cmd := m.loadContent(testQuery, nil); cmd == nil {
-		t.Fatal("expected status message command")
-	}
-	assertStatus(t, m, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result.")
-	if m.FormattedContent != testFormattedQuery {
-		t.Errorf("expected formatted content %q, got %q", testFormattedQuery, m.FormattedContent)
-	}
-}
-
-func TestLoadContentShowsClipboardError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.loadContent("", errors.New("no clipboard"))
-	assertStatus(t, m, ui.PagerStateErrorMessage, "no clipboard")
-	if m.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", m.Content)
-	}
-}
-
-func TestLoadContentShowsParseError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.loadContent(testInvalidQuery, nil)
-	assertStatus(t, m, ui.PagerStateErrorMessage, "input:1:8: Expected Name, found <EOF>")
-}
-
 func TestEditorFinishedMsgFormatsContent(t *testing.T) {
 	t.Parallel()
 

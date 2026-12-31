@@ -89,36 +89,6 @@ func TestSetContentEmptyClearsPreviousResult(t *testing.T) {
 	}
 }
 
-func TestApplyContent(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel()
-	if model.applyContent(sampleText, nil) == nil {
-		t.Fatal("expected a status message command")
-	}
-	if model.State != ui.PagerStateStatusMessage || model.StatusMessage != "Pasted and extracted URLs. Press 'c' to copy result." {
-		t.Fatalf("expected pasted status, got state %v message %q", model.State, model.StatusMessage)
-	}
-	if model.FormattedContent != "https://a.com\nexample.org\nhttp://b.org" {
-		t.Fatalf("expected extracted URLs, got %q", model.FormattedContent)
-	}
-}
-
-func TestApplyContentWithError(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel()
-	if model.applyContent(sampleText, errors.New("no clipboard")) == nil {
-		t.Fatal("expected an error message command")
-	}
-	if model.State != ui.PagerStateErrorMessage || model.StatusMessage != "no clipboard" {
-		t.Fatalf("expected clipboard error, got state %v message %q", model.State, model.StatusMessage)
-	}
-	if model.Content != "" {
-		t.Fatalf("expected content to stay empty, got %q", model.Content)
-	}
-}
-
 func TestUpdateTogglesStrictMode(t *testing.T) {
 	t.Parallel()
 

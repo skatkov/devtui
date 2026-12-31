@@ -4,8 +4,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/go-xmlfmt/xmlfmt"
 
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -24,22 +22,7 @@ func NewXMLFormatterModel(common *ui.CommonModel) XMLFormatterModel {
 }
 
 func (m XMLFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "xml")
-		case "v":
-			return m, m.applyContent(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.applyContent(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
+	return m, m.RunInfalliblePager(msg, "xml", ui.DefaultPasteStatus, ui.DefaultPasteStatus, m.SetContent)
 }
 
 func (m XMLFormatterModel) View() tea.View {
@@ -60,14 +43,4 @@ func (m XMLFormatterModel) helpView() string {
 	}
 
 	return m.FormatHelpColumns(col1)
-}
-
-// applyContent sets content that came from the clipboard or the editor and
-// reports the outcome in the status bar.
-func (m *XMLFormatterModel) applyContent(content string, err error) tea.Cmd {
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	m.SetContent(content)
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }

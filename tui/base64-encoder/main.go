@@ -7,8 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/skatkov/devtui/internal/base64"
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -27,31 +25,18 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 }
 
 func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "txt")
-		case "v":
-			return m, m.paste(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		if msg.Err != nil {
-			return m, m.ShowErrorMessage(msg.Err.Error())
-		}
-		m.SetContent(msg.Content)
-		return m, m.ShowStatusMessage("Content encoded. Press 'c' to copy result.")
-	case tea.WindowSizeMsg:
+	if msg, ok := msg.(tea.WindowSizeMsg); ok {
 		cmd := m.HandleWindowSizeMsg(msg)
 		m.SetContent(m.Content)
 		return m, cmd
 	}
 
-	return m, m.UpdatePager(msg)
+	return m, m.RunInfalliblePager(
+		msg, "txt",
+		"Pasted and encoded. Press 'c' to copy result.",
+		"Content encoded. Press 'c' to copy result.",
+		m.SetContent,
+	)
 }
 
 func (m Base64Model) View() tea.View {
@@ -81,14 +66,6 @@ func (m *Base64Model) SetContent(content string) {
 	m.FormattedContent = result // Keep original unwrapped for copying
 
 	m.Viewport.SetContent(strings.Join(lines, "\n"))
-}
-
-func (m *Base64Model) paste(content string, err error) tea.Cmd {
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	m.SetContent(content)
-	return m.ShowStatusMessage("Pasted and encoded. Press 'c' to copy result.")
 }
 
 func (m Base64Model) helpView() string {

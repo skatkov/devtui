@@ -58,42 +58,6 @@ func TestSetContentInvalidYAMLReturnsError(t *testing.T) {
 	}
 }
 
-func TestApplyContent(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name        string
-		content     string
-		err         error
-		wantState   ui.PagerState
-		wantMessage string
-	}{
-		{"valid yaml", "name: Alice", nil, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result."},
-		{"invalid yaml", "{not: valid", nil, ui.PagerStateErrorMessage, ""},
-		{"source error", "a: 1", errors.New("no clipboard"), ui.PagerStateErrorMessage, "no clipboard"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			model := newTestModel()
-			if model.applyContent(tt.content, tt.err) == nil {
-				t.Fatal("expected a status message command")
-			}
-			if model.State != tt.wantState {
-				t.Fatalf("expected state %v, got %v", tt.wantState, model.State)
-			}
-			if tt.wantMessage != "" && model.StatusMessage != tt.wantMessage {
-				t.Fatalf("expected message %q, got %q", tt.wantMessage, model.StatusMessage)
-			}
-			if tt.err != nil && model.Content != "" {
-				t.Fatalf("expected content to stay empty, got %q", model.Content)
-			}
-		})
-	}
-}
-
 func TestUpdateEditorFinished(t *testing.T) {
 	t.Parallel()
 
@@ -102,11 +66,16 @@ func TestUpdateEditorFinished(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("expected a status message command")
 	}
-	if model.State != ui.PagerStateStatusMessage {
-		t.Fatalf("expected status message state, got %v", model.State)
+	if model.State != ui.PagerStateStatusMessage || model.StatusMessage != ui.DefaultPasteStatus {
+		t.Fatalf("expected status message state, got %v %q", model.State, model.StatusMessage)
 	}
 	if model.FormattedContent != rootStruct {
 		t.Fatalf("expected Go struct, got %q", model.FormattedContent)
+	}
+
+	next, _ = newTestModel().Update(editor.EditorFinishedMsg{Content: "{not: valid"})
+	if next.(YamlStructModel).State != ui.PagerStateErrorMessage {
+		t.Fatalf("expected parse error state, got %v", next.(YamlStructModel).State)
 	}
 }
 
