@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
+	"miren.dev/proof/constrain"
 )
 
 var rootCmd = &cobra.Command{
@@ -86,6 +87,10 @@ func Execute() {
 }
 
 func GetRootCmd() *cobra.Command {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return rootCmd
 }
 

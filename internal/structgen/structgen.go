@@ -4,10 +4,12 @@ import (
 	"io"
 
 	"github.com/twpayne/go-jsonstruct/v3"
+	"miren.dev/proof/constrain"
 )
 
 // JSONToGoStruct converts JSON input into a Go struct definition.
 func JSONToGoStruct(input io.Reader) (string, error) {
+	constrain.Needs(constrain.Fs)
 	generator := newGenerator("json")
 	if err := generator.ObserveJSONReader(input); err != nil {
 		return "", err
@@ -23,6 +25,7 @@ func JSONToGoStruct(input io.Reader) (string, error) {
 
 // YAMLToGoStruct converts YAML input into a Go struct definition.
 func YAMLToGoStruct(input io.Reader) (string, error) {
+	constrain.Needs(constrain.Fs)
 	generator := newGenerator("yaml")
 	if err := generator.ObserveYAMLReader(input); err != nil {
 		return "", err

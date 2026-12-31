@@ -13,7 +13,12 @@ import (
 	"github.com/clbanning/mxj/v2"
 	"github.com/pelletier/go-toml/v2"
 	"gopkg.in/yaml.v3"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // mxj writes values as-is unless escaping is on, so "A & B" gave invalid XML.
 // Set once here: the setter writes a package global that XmlIndent reads.

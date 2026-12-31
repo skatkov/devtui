@@ -11,6 +11,7 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 	"mvdan.cc/xurls/v2"
 )
 
@@ -115,6 +116,7 @@ func (m *URLExtractorModel) View() tea.View {
 }
 
 func (m *URLExtractorModel) SetContent(content string) error {
+	constrain.Fails()
 	m.Content = content
 
 	// Extract URLs based on mode

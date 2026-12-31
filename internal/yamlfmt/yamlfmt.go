@@ -8,7 +8,12 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // Format formats YAML content with standard indentation, keeping comments, key order and all documents.
 func Format(content string) (string, error) {

@@ -13,6 +13,7 @@ import (
 	"github.com/muesli/ansi"
 	"github.com/muesli/reflow/truncate"
 	"github.com/skatkov/devtui/internal/clipboard"
+	"miren.dev/proof/constrain"
 )
 
 // BasePagerModel provides common functionality for pager-based TUI views. There is a lot of common
@@ -203,6 +204,10 @@ func (m *BasePagerModel) FormatHelpColumns(col1 []string) string {
 }
 
 func helpColumnValue(columns []string, index int) string {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	if index < 0 || index >= len(columns) {
 		return ""
 	}

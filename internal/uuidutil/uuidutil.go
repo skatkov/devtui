@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"miren.dev/proof/constrain"
 )
 
 // Field represents a decoded UUID field.
@@ -18,6 +19,7 @@ type Field struct {
 
 // Decode extracts human-readable fields from a UUID.
 func Decode(id uuid.UUID) []Field {
+	constrain.Needs()
 	if id == uuid.Nil {
 		return nil
 	}
@@ -54,9 +56,13 @@ func Decode(id uuid.UUID) []Field {
 
 // FieldsToRows converts decoded fields into table rows.
 func FieldsToRows(fields []Field) [][]string {
-	rows := make([][]string, 0, len(fields))
-	for _, field := range fields {
-		rows = append(rows, []string{field.Name, field.Value})
+	constrain.Ensures(func(rows [][]string) bool { return len(rows) == len(fields) })
+	constrain.NoPanic()
+	constrain.Terminates()
+	constrain.Needs()
+	rows := make([][]string, len(fields))
+	for i, field := range fields {
+		rows[i] = []string{field.Name, field.Value}
 	}
 	return rows
 }
@@ -89,6 +95,10 @@ func colonHex(format string, b []byte) string {
 }
 
 func mapVariant(v uuid.Variant) string {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	switch v {
 	case uuid.Invalid:
 		return "Invalid UUID"

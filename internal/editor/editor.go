@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/editor"
+	"miren.dev/proof/constrain"
 )
 
 type EditorFinishedMsg struct {
@@ -34,6 +35,7 @@ func OpenEditor(content string, format string) tea.Cmd {
 
 // writeTempFile stores content in a new temporary file and returns its path.
 func writeTempFile(content, format string) (string, error) {
+	constrain.Needs(constrain.Fs)
 	tmpfile, err := createTemp("", "editor-*."+format)
 	if err != nil {
 		return "", err
@@ -48,6 +50,7 @@ func writeTempFile(content, format string) (string, error) {
 
 // finishEdit reads the edited file at path, removes it and reports the result.
 func finishEdit(path string, err error) tea.Msg {
+	constrain.Needs(constrain.Fs)
 	content, readErr := os.ReadFile(path)
 	removeErr := os.Remove(path)
 	if readErr != nil {
