@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
@@ -62,15 +61,7 @@ func (m JsonModel) View() tea.View {
 
 func (m *JsonModel) SetContent(content string) error {
 	m.Content = content
-	m.FormattedContent = FormatJSON(content)
-
-	var buf bytes.Buffer
-	err := quick.Highlight(&buf, m.FormattedContent, "json", "terminal", "nord")
-	if err != nil {
-		return err
-	}
-	m.Viewport.SetContent(buf.String())
-
+	m.SetHighlightedContent(FormatJSON(content), "json")
 	return nil
 }
 

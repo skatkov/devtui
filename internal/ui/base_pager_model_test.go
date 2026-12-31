@@ -1,12 +1,14 @@
 package ui
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/alecthomas/chroma/quick"
 )
 
 func TestFormatHelpColumnsHandlesShortColumnList(t *testing.T) {
@@ -87,6 +89,25 @@ func TestNewViewUsesAltScreen(t *testing.T) {
 	v := BasePagerModel{}.NewView("body")
 	if !v.AltScreen {
 		t.Fatal("expected alt screen view")
+	}
+}
+
+func TestSetHighlightedContent(t *testing.T) {
+	t.Parallel()
+
+	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "T")
+	const src = `{"a": 1}`
+	m.SetHighlightedContent(src, "json")
+
+	if m.FormattedContent != src {
+		t.Fatalf("FormattedContent = %q, want %q", m.FormattedContent, src)
+	}
+	var want bytes.Buffer
+	if err := quick.Highlight(&want, src, "json", "terminal", "nord"); err != nil {
+		t.Fatalf("quick.Highlight() error = %v", err)
+	}
+	if got := m.Viewport.GetContent(); got != want.String() || got == src {
+		t.Fatalf("Viewport.GetContent() = %q, want highlighted %q", got, want.String())
 	}
 }
 

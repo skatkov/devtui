@@ -4,7 +4,6 @@ import (
 	"bytes"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
@@ -58,19 +57,10 @@ func (m *GraphQLQueryModel) SetContent(content string) error {
 	m.FormattedContent = formatGraphQL(content)
 
 	// Check if GraphQL query is valid for syntax highlighting
-	_, err := parser.ParseQuery(&ast.Source{Input: content})
-	if err != nil {
+	if _, err := parser.ParseQuery(&ast.Source{Input: content}); err != nil {
 		return err
-	} else {
-		var buf bytes.Buffer
-		err = quick.Highlight(&buf, m.FormattedContent, "graphql", "terminal", "nord")
-		if err != nil {
-			return err
-		} else {
-			m.Viewport.SetContent(buf.String())
-		}
 	}
-
+	m.SetHighlightedContent(m.FormattedContent, "graphql")
 	return nil
 }
 

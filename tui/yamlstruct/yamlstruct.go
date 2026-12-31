@@ -1,11 +1,9 @@
 package yamlstruct
 
 import (
-	"bytes"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
@@ -56,14 +54,7 @@ func (m *YamlStructModel) SetContent(content string) error {
 	if err != nil {
 		return err
 	}
-	m.FormattedContent = converted
-	var buf bytes.Buffer
-
-	err = quick.Highlight(&buf, m.FormattedContent, "go", "terminal", "nord")
-	if err != nil {
-		return err
-	}
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(converted, "go")
 	return nil
 }
 

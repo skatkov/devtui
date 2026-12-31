@@ -1,10 +1,7 @@
 package csv2json
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	csv2jsonconv "github.com/skatkov/devtui/internal/csv2json"
@@ -56,11 +53,7 @@ func (m *CSVJsonModel) SetContent(content string) error {
 	if err != nil {
 		return err
 	}
-	m.FormattedContent = jsonStr
-
-	var buf bytes.Buffer
-	_ = quick.Highlight(&buf, m.FormattedContent, "json", "terminal", "nord")
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(jsonStr, "json")
 	return nil
 }
 

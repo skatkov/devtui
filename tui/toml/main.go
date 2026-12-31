@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -64,19 +63,10 @@ func (m TomlFormatModel) View() tea.View {
 func (m *TomlFormatModel) SetContent(content string) error {
 	m.Content = content
 	formattedStr, err := Convert(content)
-
-	if err != nil {
-		return err
-	} else {
-		m.FormattedContent = formattedStr
-	}
-
-	var buf bytes.Buffer
-	err = quick.Highlight(&buf, m.FormattedContent, "TOML", "terminal", "nord")
 	if err != nil {
 		return err
 	}
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(formattedStr, "TOML")
 	return nil
 }
 
