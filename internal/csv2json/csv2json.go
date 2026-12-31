@@ -36,12 +36,15 @@ func rowsToJSON(rows [][]string) (string, error) {
 		entries = append(entries, entry)
 	}
 
-	bytes, err := json.MarshalIndent(entries, "", "  ")
-	if err != nil {
+	var buf strings.Builder
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(entries); err != nil {
 		return "", fmt.Errorf("marshal error: %w", err)
 	}
 
-	return string(bytes), nil
+	return strings.TrimSuffix(buf.String(), "\n"), nil
 }
 
 // setValue stores value in entry under the dotted, optionally indexed path in attribute.

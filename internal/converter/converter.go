@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/clbanning/mxj/v2"
@@ -29,6 +30,7 @@ func YAMLToJSON(yamlContent string) (string, error) {
 
 	var buf bytes.Buffer
 	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "  ")
 	if err := encoder.Encode(data); err != nil {
 		return "", fmt.Errorf("JSON encoding error: %w", err)
@@ -61,6 +63,7 @@ func TOMLToJSON(tomlContent string) (string, error) {
 
 	var buf bytes.Buffer
 	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "  ")
 	err = encoder.Encode(v)
 	if err != nil {
@@ -159,12 +162,15 @@ func XMLToJSON(xmlContent string) (string, error) {
 		return "", fmt.Errorf("XML parsing error: %w", err)
 	}
 
-	jsonBytes, err := json.MarshalIndent(mv, "", "  ")
-	if err != nil {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(mv); err != nil {
 		return "", fmt.Errorf("JSON encoding error: %w", err)
 	}
 
-	return string(jsonBytes), nil
+	return strings.TrimSuffix(buf.String(), "\n"), nil
 }
 
 func JSONToXML(jsonContent string) (string, error) {

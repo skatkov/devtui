@@ -207,6 +207,7 @@ func TestConvert(t *testing.T) {
 	}{
 		{"rows in order", "name,age\nAlice,30\nBob,25\n", "[\n  {\n    \"age\": \"30\",\n    \"name\": \"Alice\"\n  },\n  {\n    \"age\": \"25\",\n    \"name\": \"Bob\"\n  }\n]"},
 		{"header only", "a,b\n", "[]"},
+		{"html characters", "a\n<b> & c\n", "[\n  {\n    \"a\": \"<b> & c\"\n  }\n]"},
 		{"nested keys", "a.b,a.c\n1,2\n", "[\n  {\n    \"a\": {\n      \"b\": \"1\",\n      \"c\": \"2\"\n    }\n  }\n]"},
 	}
 
