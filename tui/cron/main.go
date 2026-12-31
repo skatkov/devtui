@@ -15,9 +15,12 @@ import (
 
 const Title = "Cron Job Parser"
 
+// cronValue matches one entry of a cron field. A field is one entry or a comma-separated list of them.
+const cronValue = `(\d+(\/|-|#)\d+(\/\d+)?|\d+L?|\*(\/\d+)?|L(-\d+)?|\?|[A-Z]{3}(-[A-Z]{3})?)`
+
 // @see https://gist.github.com/Aterfax/401875eb3d45c9c114bbef69364dd045
 // @see https://regexr.com/4jp54
-var cronPattern = regexp.MustCompile(`^(((\d+,)+\d+|(\d+(\/|-|#)\d+(\/\d+)?)|\d+L?|\*(\/\d+)?|L(-\d+)?|\?|[A-Z]{3}(-[A-Z]{3})?) ?){5,7}$`)
+var cronPattern = regexp.MustCompile(`^(` + cronValue + `(,` + cronValue + `)* ?){5,7}$`)
 
 // displayOptions configure the descriptions shown to the user.
 var displayOptions = []cron.Option{cron.Use24HourTimeFormat(true)}
