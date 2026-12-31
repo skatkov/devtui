@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"miren.dev/proof/constrain"
 )
 
 const AppTitle = "DevTUI"
@@ -60,6 +61,7 @@ func WithAltScreen(v tea.View) tea.View {
 }
 
 func Indent(s string, n int) string {
+	constrain.Ensures(func(res string) bool { return (n > 0 && len(s) > 0) || len(res) == len(s) })
 	if n <= 0 || s == "" {
 		return s
 	}

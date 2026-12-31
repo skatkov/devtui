@@ -21,6 +21,7 @@ type TextStats struct {
 // Analyze processes the given text and returns statistical information
 func Analyze(text string) TextStats {
 	constrain.NoPanic()
+	constrain.NoWrite()
 	constrain.Terminates()
 	stats := TextStats{}
 
