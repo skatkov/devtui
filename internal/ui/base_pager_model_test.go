@@ -263,6 +263,31 @@ func TestHandleWindowSizeMsg(t *testing.T) {
 	}
 }
 
+func TestHandleWindowSizeMsgPreservesFormattedViewportHelpAndScroll(t *testing.T) {
+	t.Parallel()
+
+	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "Test")
+	m.Content = "raw"
+	m.FormattedContent = strings.Repeat("formatted\n", 30)
+	m.Viewport.SetContent(m.FormattedContent)
+	m.ToggleHelp()
+	m.UpdatePager(tea.KeyPressMsg{Code: tea.KeyDown})
+
+	m.HandleWindowSizeMsg(tea.WindowSizeMsg{Width: 50, Height: 20})
+	if !m.Ready {
+		t.Fatal("expected model to be ready")
+	}
+	if m.Viewport.Width() != 50 || m.Viewport.Height() != 13 {
+		t.Fatalf("expected help-adjusted viewport 50x13, got %dx%d", m.Viewport.Width(), m.Viewport.Height())
+	}
+	if offset := m.Viewport.YOffset(); offset != 1 {
+		t.Fatalf("expected scroll offset 1 to be preserved, got %d", offset)
+	}
+	if view := m.Viewport.View(); !strings.Contains(view, "formatted") || strings.Contains(view, "raw") {
+		t.Fatalf("expected formatted viewport content to be preserved, got %q", view)
+	}
+}
+
 func TestUpdatePager(t *testing.T) {
 	t.Parallel()
 
