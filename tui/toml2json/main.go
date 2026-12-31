@@ -1,10 +1,7 @@
 package toml2json
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/converter"
@@ -63,19 +60,10 @@ func (m TomlJsonModel) View() tea.View {
 func (m *TomlJsonModel) SetContent(content string) error {
 	m.Content = content
 	jsonStr, err := Convert(content)
-
-	if err != nil {
-		return err
-	} else {
-		m.FormattedContent = jsonStr
-	}
-
-	var buf bytes.Buffer
-	err = quick.Highlight(&buf, m.FormattedContent, "json", "terminal", "nord")
 	if err != nil {
 		return err
 	}
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(jsonStr, "json")
 	return nil
 }
 

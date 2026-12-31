@@ -1,11 +1,9 @@
 package json2toml
 
 import (
-	"bytes"
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/converter"
@@ -65,16 +63,10 @@ func (m *JsonTomlModel) SetContent(content string) error {
 	m.Content = content
 
 	tomlStr, err := Convert(content)
-
 	if err != nil {
 		return fmt.Errorf("error converting JSON to TOML: %v", err)
-	} else {
-		m.FormattedContent = tomlStr
 	}
-
-	var buf bytes.Buffer
-	_ = quick.Highlight(&buf, m.FormattedContent, "TOML", "terminal", "nord")
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(tomlStr, "TOML")
 	return nil
 }
 

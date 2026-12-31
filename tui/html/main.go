@@ -1,10 +1,7 @@
 package html
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
@@ -62,14 +59,7 @@ func (m HTMLFormatterModel) View() tea.View {
 
 func (m *HTMLFormatterModel) SetContent(content string) error {
 	m.Content = content
-	m.FormattedContent = htmlfmt.Format(content)
-
-	var buf bytes.Buffer
-	err := quick.Highlight(&buf, m.FormattedContent, "html", "terminal", "nord")
-	if err != nil {
-		return err
-	}
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(htmlfmt.Format(content), "html")
 	return nil
 }
 

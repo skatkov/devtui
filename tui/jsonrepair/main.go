@@ -1,12 +1,10 @@
 package jsonrepair
 
 import (
-	"bytes"
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 	jsonrepair "github.com/RealAlexandreAI/json-repair"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
@@ -70,12 +68,7 @@ func (m *JSONRepairModel) SetContent(content string) error {
 		return fmt.Errorf("failed to repair JSON: %w", err)
 	}
 
-	m.FormattedContent = repairedJSON
-
-	// Syntax highlight the repaired JSON
-	var buf bytes.Buffer
-	_ = quick.Highlight(&buf, m.FormattedContent, "json", "terminal", "nord")
-	m.Viewport.SetContent(buf.String())
+	m.SetHighlightedContent(repairedJSON, "json")
 	return nil
 }
 

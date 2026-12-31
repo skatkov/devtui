@@ -2,6 +2,7 @@
 package ui
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/alecthomas/chroma/quick"
 	"github.com/mattn/go-runewidth"
 	"github.com/muesli/ansi"
 	"github.com/muesli/reflow/truncate"
@@ -75,6 +77,13 @@ func (m BasePagerModel) NewView(content string) tea.View {
 	v := tea.NewView(content)
 	v.AltScreen = true
 	return v
+}
+
+func (m *BasePagerModel) SetHighlightedContent(formatted, lexer string) {
+	m.FormattedContent = formatted
+	var buf bytes.Buffer
+	_ = quick.Highlight(&buf, formatted, lexer, "terminal", "nord")
+	m.Viewport.SetContent(buf.String())
 }
 
 func (m BasePagerModel) RenderView(helpView func() string) tea.View {

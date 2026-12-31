@@ -1,10 +1,7 @@
 package xml
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 	"github.com/go-xmlfmt/xmlfmt"
 
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -51,15 +48,7 @@ func (m XMLFormatterModel) View() tea.View {
 
 func (m *XMLFormatterModel) SetContent(content string) error {
 	m.Content = content
-	m.FormattedContent = xmlfmt.FormatXML(content, "\t", "  ")
-
-	var buf bytes.Buffer
-	err := quick.Highlight(&buf, m.FormattedContent, "xml", "terminal", "nord")
-	if err != nil {
-		return err
-	}
-	m.Viewport.SetContent(buf.String())
-
+	m.SetHighlightedContent(xmlfmt.FormatXML(content, "\t", "  "), "xml")
 	return nil
 }
 

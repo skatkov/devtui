@@ -1,10 +1,7 @@
 package yaml
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
@@ -55,15 +52,7 @@ func (m *YamlModel) SetContent(content string) error {
 	if err != nil {
 		return err
 	}
-	m.FormattedContent = formattedContent
-	var buf bytes.Buffer
-
-	err = quick.Highlight(&buf, m.FormattedContent, "yaml", "terminal", "nord")
-	if err != nil {
-		return err
-	}
-	m.Viewport.SetContent(buf.String())
-
+	m.SetHighlightedContent(formattedContent, "yaml")
 	return nil
 }
 

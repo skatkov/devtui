@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
 	"github.com/client9/csstool"
 
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -63,20 +62,10 @@ func (m *CSSFormatterModel) SetContent(content string) error {
 	cssformat.AlwaysSemicolon = true
 
 	// Format the CSS
-	err := cssformat.Format(reader, &outputBuf)
-	if err != nil {
-		return err
-	} else {
-		m.FormattedContent = outputBuf.String()
-	}
-
-	// Syntax highlight the formatted CSS
-	var highlightBuf bytes.Buffer
-	err = quick.Highlight(&highlightBuf, m.FormattedContent, "css", "terminal", "nord")
-	if err != nil {
+	if err := cssformat.Format(reader, &outputBuf); err != nil {
 		return err
 	}
-	m.Viewport.SetContent(highlightBuf.String())
+	m.SetHighlightedContent(outputBuf.String(), "css")
 	return nil
 }
 
