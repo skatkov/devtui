@@ -19,7 +19,6 @@ var knownExtensions = []string{
 }
 
 func LooksLikeFilePath(input string) bool {
-	constrain.NoWrite()
 	if len(input) > 500 {
 		return false
 	}
