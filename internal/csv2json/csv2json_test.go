@@ -20,77 +20,32 @@ func addCSVSeedsFromFiles(f *testing.F, fileNames ...string) {
 	}
 }
 
-func convertNoPanic(t *testing.T, input string) (result string, err error) {
-	t.Helper()
-
-	defer func() {
-		if r := recover(); r != nil {
-			t.Fatalf("Convert panicked: %v", r)
-		}
-	}()
-
-	return Convert(input)
-}
-
-func TestConvertConflictingHeadersReturnError(t *testing.T) {
+func TestConvert(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name  string
 		input string
+		want  string
 	}{
-		{
-			name:  "scalar_then_object",
-			input: "a,a.b\n1,2\n",
-		},
-		{
-			name:  "object_then_scalar",
-			input: "a.b,a\n1,2\n",
-		},
-		{
-			name:  "array_then_object",
-			input: "a[0],a.b\n1,2\n",
-		},
-		{
-			name:  "array_scalar_then_object",
-			input: "a[0],a[0].b\n1,2\n",
-		},
-		{
-			name:  "array_object_then_scalar",
-			input: "a[0].b,a[0]\n1,2\n",
-		},
-		{
-			name:  "object_then_array",
-			input: "a.b,a[0]\n1,2\n",
-		},
+		{"rows_in_order", "name,age\nAlice,30\nBob,25\n", "[\n  {\n    \"age\": \"30\",\n    \"name\": \"Alice\"\n  },\n  {\n    \"age\": \"25\",\n    \"name\": \"Bob\"\n  }\n]"},
+		{"header_only", "a,b\n", "[]"},
+		{"html_characters", "a\n<b> & c\n", "[\n  {\n    \"a\": \"<b> & c\"\n  }\n]"},
+		{"nested_keys", "a.b,a.c\n1,2\n", "[\n  {\n    \"a\": {\n      \"b\": \"1\",\n      \"c\": \"2\"\n    }\n  }\n]"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := convertNoPanic(t, tt.input)
-			if err == nil {
-				t.Fatal("expected error for conflicting CSV headers")
+			got, err := Convert(tt.input)
+			if err != nil {
+				t.Fatalf("Convert(%q) returned error: %v", tt.input, err)
+			}
+			if got != tt.want {
+				t.Fatalf("Convert(%q) = %q, want %q", tt.input, got, tt.want)
 			}
 		})
-	}
-}
-
-func TestConvertHighArrayIndexDoesNotPanic(t *testing.T) {
-	t.Parallel()
-
-	output, err := convertNoPanic(t, "items[2].name\nhello\n")
-	if err != nil {
-		t.Fatalf("Convert should not fail for sparse array indexes: %v", err)
-	}
-
-	if !json.Valid([]byte(output)) {
-		t.Fatalf("expected valid JSON output, got: %s", output)
-	}
-
-	if !strings.Contains(output, "hello") {
-		t.Fatalf("expected output to include converted value, got: %s", output)
 	}
 }
 
@@ -102,83 +57,32 @@ func TestConvertArrayIndexes(t *testing.T) {
 		input string
 		want  string
 	}{
-		{
-			name:  "indexes_in_column_order",
-			input: "a[0],a[1]\nx,y\n",
-			want:  `[{"a":["x","y"]}]`,
-		},
-		{
-			name:  "indexes_out_of_column_order",
-			input: "a[1],a[0]\nx,y\n",
-			want:  `[{"a":["y","x"]}]`,
-		},
-		{
-			name:  "sparse_index_pads_with_null",
-			input: "a[2]\nx\n",
-			want:  `[{"a":[null,null,"x"]}]`,
-		},
-		{
-			name:  "negative_index_is_a_plain_key",
-			input: "a[-2].b\nx\n",
-			want:  `[{"a[-2]":{"b":"x"}}]`,
-		},
-		{
-			name:  "minus_one_index_is_a_plain_key",
-			input: "a[-1]\nx\n",
-			want:  `[{"a[-1]":"x"}]`,
-		},
-		{
-			name:  "sparse_object_index_pads_with_empty_objects",
-			input: "items[2].name\nhello\n",
-			want:  `[{"items":[{},{},{"name":"hello"}]}]`,
-		},
-		{
-			name:  "object_indexes_out_of_column_order",
-			input: "a[1].b,a[0].c\nx,y\n",
-			want:  `[{"a":[{"c":"y"},{"b":"x"}]}]`,
-		},
-		{
-			name:  "object_in_null_padded_slot",
-			input: "a[2],a[0].b\nx,y\n",
-			want:  `[{"a":[{"b":"y"},null,"x"]}]`,
-		},
-		{
-			name:  "scalar_replaces_empty_padded_object",
-			input: "a[1].b,a[0]\nx,y\n",
-			want:  `[{"a":["y",{"b":"x"}]}]`,
-		},
-		{
-			name:  "index_without_key",
-			input: "[0]\nx\n",
-			want:  `[{"":["x"]}]`,
-		},
-		{
-			name:  "text_after_index_is_ignored",
-			input: "a[0]x\nv\n",
-			want:  `[{"a":["v"]}]`,
-		},
-		{
-			name:  "unclosed_index_is_a_plain_key",
-			input: "a[0\nx\n",
-			want:  `[{"a[0":"x"}]`,
-		},
-		{
-			name:  "closing_bracket_before_opening_is_a_plain_key",
-			input: "a]b[0]\nx\n",
-			want:  `[{"a]b[0]":"x"}]`,
-		},
-		{
-			name:  "non_numeric_index_is_a_plain_key",
-			input: "a[x]\nv\n",
-			want:  `[{"a[x]":"v"}]`,
-		},
+		{"indexes_in_column_order", "a[0],a[1]\nx,y\n", `[{"a":["x","y"]}]`},
+		{"indexes_out_of_column_order", "a[1],a[0]\nx,y\n", `[{"a":["y","x"]}]`},
+		{"sparse_index_pads_with_null", "a[2]\nx\n", `[{"a":[null,null,"x"]}]`},
+		{"negative_index_is_a_plain_key", "a[-2].b\nx\n", `[{"a[-2]":{"b":"x"}}]`},
+		{"minus_one_index_is_a_plain_key", "a[-1]\nx\n", `[{"a[-1]":"x"}]`},
+		{"negative_overflow_index_is_a_plain_key", "a[-99999999999999999999]\nx\n", `[{"a[-99999999999999999999]":"x"}]`},
+		{"sparse_object_index_pads_with_empty_objects", "items[2].name\nhello\n", `[{"items":[{},{},{"name":"hello"}]}]`},
+		{"object_indexes_out_of_column_order", "a[1].b,a[0].c\nx,y\n", `[{"a":[{"c":"y"},{"b":"x"}]}]`},
+		{"object_in_null_padded_slot", "a[2],a[0].b\nx,y\n", `[{"a":[{"b":"y"},null,"x"]}]`},
+		{"scalar_replaces_empty_padded_object", "a[1].b,a[0]\nx,y\n", `[{"a":["y",{"b":"x"}]}]`},
+		{"index_without_key", "[0]\nx\n", `[{"":["x"]}]`},
+		{"text_after_index_is_ignored", "a[0]x\nv\n", `[{"a":["v"]}]`},
+		{"unclosed_index_is_a_plain_key", "a[0\nx\n", `[{"a[0":"x"}]`},
+		{"closing_bracket_before_opening_is_a_plain_key", "a]b[0]\nx\n", `[{"a]b[0]":"x"}]`},
+		{"malformed_brackets_is_a_plain_key", "][\n0\n", `[{"][":"0"}]`},
+		{"empty_brackets_is_a_plain_key", "a[]\nx\n", `[{"a[]":"x"}]`},
+		{"non_numeric_index_is_a_plain_key", "a[x]\nv\n", `[{"a[x]":"v"}]`},
+		{"overflow_with_trailing_letters_is_a_plain_key", "a[999999999999999999999abc]\nv\n", `[{"a[999999999999999999999abc]":"v"}]`},
+		{"max_allowed_index", "a[10000]\nx\n", `[{"a":[` + strings.Repeat("null,", 10000) + `"x"]}]`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			output, err := convertNoPanic(t, tt.input)
+			output, err := Convert(tt.input)
 			if err != nil {
 				t.Fatalf("Convert(%q) returned error: %v", tt.input, err)
 			}
@@ -197,55 +101,34 @@ func TestConvertArrayIndexes(t *testing.T) {
 	}
 }
 
-func TestConvert(t *testing.T) {
+func TestConvertErrors(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name  string
-		input string
-		want  string
-	}{
-		{"rows in order", "name,age\nAlice,30\nBob,25\n", "[\n  {\n    \"age\": \"30\",\n    \"name\": \"Alice\"\n  },\n  {\n    \"age\": \"25\",\n    \"name\": \"Bob\"\n  }\n]"},
-		{"header only", "a,b\n", "[]"},
-		{"html characters", "a\n<b> & c\n", "[\n  {\n    \"a\": \"<b> & c\"\n  }\n]"},
-		{"nested keys", "a.b,a.c\n1,2\n", "[\n  {\n    \"a\": {\n      \"b\": \"1\",\n      \"c\": \"2\"\n    }\n  }\n]"},
+	inputs := []string{
+		"",
+		"a,b\n1\n",
+		"\"a\n",
+		"a,a.b\n1,2\n",
+		"a.b,a\n1,2\n",
+		"a[0],a.b\n1,2\n",
+		"a[0],a\n1,2\n",
+		"a,a[0]\n1,2\n",
+		"a[0],a[0].b\n1,2\n",
+		"a[0].b,a[0]\n1,2\n",
+		"a.b,a[0]\n1,2\n",
+		"a[10001]\nx\n",
+		"a[10001].b\nx\n",
+		"a[100000]\nx\n",
+		"a[9223372036854775807]\nx\n",
+		"a[9223372036854775807].b\nx\n",
+		"a[9223372036854775808]\nx\n",
+		"a[99999999999999999999].b\nx\n",
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			got, err := convertNoPanic(t, tt.input)
-			if err != nil {
-				t.Fatalf("Convert(%q) returned error: %v", tt.input, err)
-			}
-			if got != tt.want {
-				t.Fatalf("Convert(%q) = %q, want %q", tt.input, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestConvertInvalidCSVReturnsError(t *testing.T) {
-	t.Parallel()
-
-	for _, input := range []string{"", "a,b\n1\n", "\"a\n"} {
-		if _, err := convertNoPanic(t, input); err == nil {
+	for _, input := range inputs {
+		if _, err := Convert(input); err == nil {
 			t.Fatalf("Convert(%q) expected error", input)
 		}
-	}
-}
-
-func TestConvertMalformedArrayHeaderDoesNotPanic(t *testing.T) {
-	t.Parallel()
-
-	output, err := convertNoPanic(t, "][\n0\n")
-	if err != nil {
-		return
-	}
-
-	if !json.Valid([]byte(output)) {
-		t.Fatalf("expected valid JSON output, got: %s", output)
 	}
 }
 
@@ -254,16 +137,12 @@ func FuzzConvertDoesNotPanic(f *testing.F) {
 	f.Add("a,a.b\n1,2\n")
 	f.Add("items[2].name\nhello\n")
 	f.Add("a[-2].b\nx\n")
+	f.Add("a[9223372036854775807]\nx\n")
+	f.Add("a[9223372036854775808]\nx\n")
 	f.Add("")
 	addCSVSeedsFromFiles(f, "example.csv")
 
 	f.Fuzz(func(t *testing.T, input string) {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("Convert panicked for input %q: %v", input, r)
-			}
-		}()
-
 		_, _ = Convert(input)
 	})
 }
