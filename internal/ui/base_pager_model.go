@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
@@ -20,17 +19,17 @@ import (
 
 // BasePagerModel provides common functionality for pager-based TUI views. There is a lot of common
 type BasePagerModel struct {
-	Common             *CommonModel
-	Title              string
-	Content            string
-	FormattedContent   string
-	Viewport           viewport.Model
-	ShowHelp           bool
-	Ready              bool
-	State              PagerState
-	StatusMessage      string
-	StatusMessageTimer *time.Timer
-	HelpHeight         int
+	Common           *CommonModel
+	Title            string
+	Content          string
+	FormattedContent string
+	Viewport         viewport.Model
+	ShowHelp         bool
+	Ready            bool
+	State            PagerState
+	StatusMessage    string
+	statusSeq        int
+	HelpHeight       int
 }
 
 const DefaultPasteStatus = "Pasted. Press 'c' to copy result."
@@ -123,7 +122,9 @@ func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 func (m *BasePagerModel) UpdatePager(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case StatusMessageTimeoutMsg:
-		m.State = PagerStateBrowse
+		if msg.seq == m.statusSeq {
+			m.State = PagerStateBrowse
+		}
 		return nil
 	case tea.WindowSizeMsg:
 		return m.HandleWindowSizeMsg(msg)
@@ -175,26 +176,19 @@ func (m *BasePagerModel) RunInfalliblePager(msg tea.Msg, ext, pasteStatus, editS
 	})
 }
 
-func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
-	m.State = PagerStateErrorMessage
+func (m *BasePagerModel) showMessage(state PagerState, message string) tea.Cmd {
+	m.State = state
 	m.StatusMessage = message
-	if m.StatusMessageTimer != nil {
-		m.StatusMessageTimer.Stop()
-	}
-	m.StatusMessageTimer = time.NewTimer(StatusMessageTimeout)
+	m.statusSeq++
+	return statusMessageTick(StatusMessageTimeout, m.statusSeq)
+}
 
-	return WaitForStatusMessageTimeout(m.StatusMessageTimer)
+func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
+	return m.showMessage(PagerStateErrorMessage, message)
 }
 
 func (m *BasePagerModel) ShowStatusMessage(message string) tea.Cmd {
-	m.State = PagerStateStatusMessage
-	m.StatusMessage = message
-	if m.StatusMessageTimer != nil {
-		m.StatusMessageTimer.Stop()
-	}
-	m.StatusMessageTimer = time.NewTimer(StatusMessageTimeout)
-
-	return WaitForStatusMessageTimeout(m.StatusMessageTimer)
+	return m.showMessage(PagerStateStatusMessage, message)
 }
 
 func (m *BasePagerModel) SetSize(w, h int) {

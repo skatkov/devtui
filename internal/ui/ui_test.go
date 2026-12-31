@@ -53,11 +53,11 @@ func TestStatusMessageTimeout(t *testing.T) {
 	}
 }
 
-func TestWaitForStatusMessageTimeout(t *testing.T) {
+func TestStatusMessageTick(t *testing.T) {
 	t.Parallel()
 
-	msg := WaitForStatusMessageTimeout(time.NewTimer(0))()
-	if _, ok := msg.(StatusMessageTimeoutMsg); !ok {
-		t.Fatalf("expected StatusMessageTimeoutMsg, got %T", msg)
+	msg := statusMessageTick(0, 3)()
+	if got, ok := msg.(StatusMessageTimeoutMsg); !ok || got.seq != 3 {
+		t.Fatalf("expected StatusMessageTimeoutMsg{seq: 3}, got %#v", msg)
 	}
 }

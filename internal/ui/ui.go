@@ -6,7 +6,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"miren.dev/proof/constrain"
 )
 
 const AppTitle = "DevTUI"
@@ -43,14 +42,14 @@ type PagerStatusMsg struct {
 	Message string
 }
 
-type StatusMessageTimeoutMsg struct{}
+type StatusMessageTimeoutMsg struct {
+	seq int
+}
 
-func WaitForStatusMessageTimeout(t *time.Timer) tea.Cmd {
-	constrain.Requires(func() bool { return t != nil })
-	return func() tea.Msg {
-		<-t.C
-		return StatusMessageTimeoutMsg{}
-	}
+func statusMessageTick(d time.Duration, seq int) tea.Cmd {
+	return tea.Tick(d, func(time.Time) tea.Msg {
+		return StatusMessageTimeoutMsg{seq: seq}
+	})
 }
 
 func AltScreenView(content string) tea.View {
