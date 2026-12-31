@@ -1,6 +1,6 @@
 module github.com/skatkov/devtui
 
-go 1.27
+go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
@@ -33,6 +33,7 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.67
 	github.com/yosssi/gohtml v0.0.0-20201013000340-ee4748c638f4
 	gopkg.in/yaml.v3 v3.0.1
+	miren.dev/proof v1.1.0
 	mvdan.cc/xurls/v2 v2.7.0
 )
 

@@ -5,7 +5,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 var knownExtensions = []string{
 	".json", ".toml", ".yaml", ".yml", ".xml", ".csv", ".tsv",
@@ -13,6 +19,7 @@ var knownExtensions = []string{
 }
 
 func LooksLikeFilePath(input string) bool {
+	constrain.NoWrite()
 	if len(input) > 500 {
 		return false
 	}

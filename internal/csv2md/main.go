@@ -4,7 +4,13 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // lineBreak matches a line break and the backslashes right before it
 var lineBreak = regexp.MustCompile(`(\\*)(\r\n|\r|\n)`)
@@ -78,6 +84,7 @@ func Convert(header string, records [][]string, aligned bool) []string {
 }
 
 func Print(data []string) {
+	constrain.Needs(constrain.Fs)
 	for _, row := range data {
 		fmt.Println(row)
 	}

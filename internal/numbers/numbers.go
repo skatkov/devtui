@@ -3,7 +3,13 @@ package numbers
 import (
 	"fmt"
 	"strconv"
+
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // Base describes a number base label.
 type Base struct {
@@ -73,6 +79,9 @@ func Convert(input string, base int) (Result, error) {
 }
 
 func isSupportedBase(base int) bool {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
 	for _, info := range Bases {
 		if info.Base == base {
 			return true

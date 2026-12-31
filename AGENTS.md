@@ -87,6 +87,17 @@ code under test. Code that only logs, waits or reads a flag default is left out 
 is ignored on its line with a reason a reviewer can check:
 `//gooze:ignore comparison reason="len is never negative"`. A mutant that survives because of a real bug is fixed together with a test.
 
+### Proof Contracts
+- Read Proof's agent guide (`$(go list -m -f '{{.Dir}}' miren.dev/proof)/doc/agents.md`) before adding or changing `constrain` contracts.
+- Install the pinned Proof tools matching `go.mod`:
+  ```bash
+  go install "miren.dev/proof/cmd/...@$(go list -m -f '{{.Version}}' miren.dev/proof)"
+  ```
+- Run `go vet -vettool="$(command -v proofvet)" -checked="$(go list -m)/..." ./...` and `go test ./...` after Go changes, using the pinned Proof version from `go.mod`.
+- Run `proofreport ./...` when adding or changing contracts. Add `constrain.Assume` or `constrain.Trusted` only when a fact cannot be proved, explain why in the code, and call out every new entry for human review.
+- Run `go test -tags proofcheck ./...` after adding `Assume`, `Trusted`, or lock contracts, and rerun `proofgen ./...` after changing `Ensures`, `Fails`, or `Trusted` `NoPanic` contracts.
+- `miren.dev/proof/constrain.*` is marked arid in `gooze.yaml` because contract calls have empty bodies in ordinary test builds.
+
 ### Linting & Formatting
 ```bash
 # Run golangci-lint (what CI uses)
@@ -670,7 +681,13 @@ Place in `internal/<packagename>/` if it's DevTUI-specific logic not suitable fo
    - Runs gooze on the lines a pull request changes
    - Fails at the first surviving mutant on those lines (thresholds in `gooze.yaml`)
 
-4. **Dependabot Auto-Merge**:
+4. **Proof Job** (`.github/workflows/proof.yml`):
+   - Installs the `miren.dev/proof` CLI tools pinned to the version in `go.mod`
+   - Runs `go vet -vettool="$(command -v proofvet)" -checked="$(go list -m)/..." ./...`
+   - Runs `proofreport ./...` to audit the trusted base and assumptions
+   - Runs `go test -failfast -tags proofcheck -vet=off ./...`
+
+5. **Dependabot Auto-Merge**:
    - If build passes and PR author is dependabot, auto-approve and merge
 
 ### On Tag Push

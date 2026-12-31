@@ -12,6 +12,7 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "Base64 Encoder"
@@ -109,6 +110,7 @@ func (m Base64Model) View() tea.View {
 }
 
 func (m *Base64Model) SetContent(content string) error {
+	constrain.Fails()
 	m.Content = content
 
 	// Encode to base64

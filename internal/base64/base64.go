@@ -5,7 +5,13 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // Encode encodes the given data to base64 string
 func Encode(data []byte) string {

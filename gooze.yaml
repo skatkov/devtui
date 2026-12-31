@@ -31,7 +31,8 @@ mutagen:                      # Per-mutagen settings.
 arid:                         # Arid code: code whose mutants only a test of a log text, a timeout, a flag default or a metric could kill.
   enabled: true               # Don't mutate arid code, nor the conditions that only guard it. gooze run --ignored lists what is left out.
   rules: []                   # The arid code to leave out (logging, time, flags, metrics); empty leaves out all of it: logging calls (but those that exit or panic), time values handed to timers, timeouts and deadlines, flag definitions, and metrics and tracing calls.
-  calls: []                   # More calls to treat as arid, as receiver.Function: the receiver is an import path, a package name or the name of a variable or field, and either side may be * (e.g. 'example.com/app/audit.*' or '*.Tracef').
+  calls:                      # More calls to treat as arid, as receiver.Function: the receiver is an import path, a package name or the name of a variable or field, and either side may be * (e.g. 'example.com/app/audit.*' or '*.Tracef').
+    - miren.dev/proof/constrain.*
 
 threshold:                    # Quality gates: minimum mutation scores in percent and the most surviving mutants allowed; failing one, gooze exits with code 3. 0 turns a threshold off.
   total: 100                  # Minimum for the score of all mutations.

@@ -1,4 +1,4 @@
-.PHONY: help build run test test-race test-coverage lint fmt vet check fuzz fuzz-nightly clean deps tidy update-deps generate docs site release snapshot install verify all
+.PHONY: help build run test test-race test-coverage lint fmt vet proof check fuzz fuzz-nightly clean deps tidy update-deps generate docs site release snapshot install verify all
 
 # Default target
 .DEFAULT_GOAL := help
@@ -74,6 +74,14 @@ fmt: ## Format code with gofumpt and goimports
 vet: ## Run go vet
 	@echo "Running go vet..."
 	go vet ./...
+
+proof: ## Run Proof static verification, trust report, and runtime contract checks
+	@echo "Running proofvet..."
+	go vet -vettool="$$(command -v proofvet)" -checked="$$(go list -m)/..." ./...
+	@echo "Running proofreport..."
+	proofreport ./...
+	@echo "Running proofcheck tests..."
+	go test -failfast -tags proofcheck ./...
 
 check: lint test-race ## Run linters and tests with race detection
 

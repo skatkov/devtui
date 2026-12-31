@@ -7,7 +7,13 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // Convert converts CSV content to JSON.
 func Convert(content string) (string, error) {
@@ -24,6 +30,7 @@ func Convert(content string) (string, error) {
 }
 
 func rowsToJSON(rows [][]string) (string, error) {
+	constrain.Requires(func() bool { return len(rows) > 0 })
 	attributes := rows[0]
 	entries := make([]map[string]any, 0, len(rows))
 	for _, row := range rows[1:] {
@@ -49,6 +56,7 @@ func rowsToJSON(rows [][]string) (string, error) {
 
 // setValue stores value in entry under the dotted, optionally indexed path in attribute.
 func setValue(entry map[string]any, attribute, value string) error {
+	constrain.Requires(func() bool { return entry != nil })
 	parts := strings.Split(attribute, ".")
 	internal := entry
 	for _, part := range parts[:len(parts)-1] {
@@ -132,6 +140,10 @@ func arrayAt(internal map[string]any, key, attribute string) ([]any, error) {
 
 // padArray grows arr until index is in range, filling new slots with fill.
 func padArray(arr []any, index int, fill func() any) []any {
+	constrain.Requires(func() bool { return index >= 0 })
+	constrain.Func(fill, constrain.NoPanic, constrain.NoBlock)
+	constrain.NoPanic()
+	constrain.NoBlock()
 	for range index + 1 - len(arr) {
 		arr = append(arr, fill())
 	}
@@ -140,6 +152,9 @@ func padArray(arr []any, index int, fill func() any) []any {
 
 // arrayContentMatch splits "key[index]" into key and index; ok is false for plain keys.
 func arrayContentMatch(str string) (key string, index int, ok bool) {
+	constrain.Ensures(func(_ string, index int, ok bool) bool { return !ok || index >= 0 })
+	constrain.NoPanic()
+	constrain.Terminates()
 	key, rest, opened := strings.Cut(str, "[")
 	digits, _, closed := strings.Cut(rest, "]")
 	if !opened || !closed || strings.Contains(key, "]") {

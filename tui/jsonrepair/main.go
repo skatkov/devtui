@@ -12,6 +12,7 @@ import (
 	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "JSON Repair"
@@ -121,6 +122,7 @@ func (m JSONRepairModel) helpView() string {
 // RepairJSON repairs malformed JSON string and returns the repaired version.
 // This function is used by the CLI command.
 func RepairJSON(content string) (string, error) {
+	constrain.Needs()
 	repairedJSON, err := jsonrepair.RepairJSON(content)
 	if err != nil {
 		return "", fmt.Errorf("failed to repair JSON: %w", err)
