@@ -3,9 +3,7 @@ package csv2json
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/skatkov/devtui/internal/clipboard"
 	csv2jsonconv "github.com/skatkov/devtui/internal/csv2json"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -24,22 +22,7 @@ func NewCSVJsonModel(common *ui.CommonModel) CSVJsonModel {
 }
 
 func (m CSVJsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "csv")
-		case "v":
-			return m, m.paste(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.paste(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
+	return m, m.RunPager(msg, "csv", m.SetContent)
 }
 
 func (m CSVJsonModel) View() tea.View {
@@ -55,17 +38,6 @@ func (m *CSVJsonModel) SetContent(content string) error {
 	}
 	m.SetHighlightedContent(jsonStr, "json")
 	return nil
-}
-
-func (m *CSVJsonModel) paste(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }
 
 func (m CSVJsonModel) helpView() string {

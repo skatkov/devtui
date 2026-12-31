@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/quick"
+	"github.com/skatkov/devtui/internal/editor"
 )
 
 func TestFormatHelpColumnsHandlesShortColumnList(t *testing.T) {
@@ -333,6 +334,106 @@ func TestUpdatePager(t *testing.T) {
 	m.UpdatePager(tea.KeyPressMsg{Code: tea.KeyDown})
 	if offset := m.Viewport.YOffset(); offset != 1 {
 		t.Fatalf("expected viewport offset 1, got %d", offset)
+	}
+}
+
+func TestHandlePagerInput(t *testing.T) {
+	origPaste := pasteFromClipboard
+	origOpen := openInEditor
+	t.Cleanup(func() {
+		pasteFromClipboard = origPaste
+		openInEditor = origOpen
+	})
+
+	type editorOpenedMsg struct {
+		content string
+		ext     string
+	}
+	openInEditor = func(content, ext string) tea.Cmd {
+		return func() tea.Msg { return editorOpenedMsg{content: content, ext: ext} }
+	}
+
+	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "Test")
+	m.Content = "seed"
+
+	apply := func(s string) error {
+		if s == "bad" {
+			return errors.New("parse failed")
+		}
+		m.Content = s
+		m.Viewport.SetContent(strings.Repeat(s+"\n", 20))
+		return nil
+	}
+
+	if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'q', Text: "q"}, "yaml", "pasted", "edited", apply); cmd == nil || cmd() != (tea.QuitMsg{}) {
+		t.Fatal("expected q to return tea.QuitMsg")
+	}
+
+	editCmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'e', Text: "e"}, "yaml", "pasted", "edited", apply)
+	if editCmd == nil || editCmd() != (editorOpenedMsg{content: "seed", ext: "yaml"}) {
+		t.Fatalf("unexpected open editor command result: %v", editCmd)
+	}
+
+	pasteFromClipboard = func() (string, error) { return "from-clip", nil }
+	if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply); cmd == nil {
+		t.Fatal("expected status command on paste")
+	}
+	m.StatusMessageTimer.Stop()
+	if m.Content != "from-clip" || m.State != PagerStateStatusMessage || m.StatusMessage != "pasted" {
+		t.Fatalf("unexpected state after paste: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
+	}
+
+	pasteFromClipboard = func() (string, error) { return "ignored", errors.New("no clipboard") }
+	m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply)
+	m.StatusMessageTimer.Stop()
+	if m.Content != "from-clip" || m.State != PagerStateErrorMessage || m.StatusMessage != "no clipboard" {
+		t.Fatalf("unexpected state after clipboard error: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
+	}
+
+	pasteFromClipboard = func() (string, error) { return "bad", nil }
+	m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply)
+	m.StatusMessageTimer.Stop()
+	if m.State != PagerStateErrorMessage || m.StatusMessage != "parse failed" {
+		t.Fatalf("unexpected state after paste parse error: state=%v msg=%q", m.State, m.StatusMessage)
+	}
+
+	m.HandlePagerInput(editor.EditorFinishedMsg{Content: "from-editor"}, "yaml", "pasted", "edited", apply)
+	m.StatusMessageTimer.Stop()
+	if m.Content != "from-editor" || m.State != PagerStateStatusMessage || m.StatusMessage != "edited" {
+		t.Fatalf("unexpected state after edit: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
+	}
+
+	m.HandlePagerInput(editor.EditorFinishedMsg{Err: errors.New("editor crash"), Content: "ignored"}, "yaml", "pasted", "edited", apply)
+	m.StatusMessageTimer.Stop()
+	if m.Content != "from-editor" || m.State != PagerStateErrorMessage || m.StatusMessage != "editor crash" {
+		t.Fatalf("unexpected state after editor error: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
+	}
+
+	m.HandlePagerInput(tea.KeyPressMsg{Code: tea.KeyDown}, "yaml", "pasted", "edited", apply)
+	if offset := m.Viewport.YOffset(); offset != 1 {
+		t.Fatalf("expected scroll offset 1, got %d", offset)
+	}
+}
+
+func TestRunPagerHelpers(t *testing.T) {
+	t.Parallel()
+
+	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "Test")
+	m.RunPager(editor.EditorFinishedMsg{Content: "ok"}, "json", func(s string) error {
+		m.Content = s
+		return nil
+	})
+	m.StatusMessageTimer.Stop()
+	if m.Content != "ok" || m.State != PagerStateStatusMessage || m.StatusMessage != DefaultPasteStatus {
+		t.Fatalf("RunPager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
+	}
+
+	m.RunInfalliblePager(editor.EditorFinishedMsg{Content: "always"}, "txt", "p", "e", func(s string) {
+		m.Content = s
+	})
+	m.StatusMessageTimer.Stop()
+	if m.Content != "always" || m.State != PagerStateStatusMessage || m.StatusMessage != "e" {
+		t.Fatalf("RunInfalliblePager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
 	}
 }
 

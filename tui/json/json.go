@@ -6,8 +6,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -26,31 +24,8 @@ func NewJsonModel(common *ui.CommonModel) JsonModel {
 }
 
 func (m JsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "json")
-		case "v":
-			return m, m.loadContent(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.loadContent(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
-}
-
-// loadContent shows content from the clipboard or editor, or the error that came with it.
-func (m *JsonModel) loadContent(content string, err error) tea.Cmd {
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	m.SetContent(content)
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy")
+	const status = "Pasted. Press 'c' to copy"
+	return m, m.RunInfalliblePager(msg, "json", status, status, m.SetContent)
 }
 
 func (m JsonModel) View() tea.View {

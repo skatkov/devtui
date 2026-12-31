@@ -7,8 +7,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 	"mvdan.cc/xurls/v2"
 )
@@ -36,15 +34,7 @@ func NewURLExtractorModel(common *ui.CommonModel) URLExtractorModel {
 func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-
 		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "txt")
-		case "v":
-			return m, m.applyContent(clipboard.Paste())
 		case "s":
 			m.StrictMode = !m.StrictMode
 			mode := ModeRelaxed
@@ -57,15 +47,14 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode.", mode))
 		}
-	case editor.EditorFinishedMsg:
-		if msg.Err != nil {
-			return m, m.ShowErrorMessage(msg.Err.Error())
-		}
-		m.SetContent(msg.Content)
-		return m, m.ShowStatusMessage("URLs extracted. Press 'c' to copy result.")
 	}
 
-	return m, m.UpdatePager(msg)
+	return m, m.RunInfalliblePager(
+		msg, "txt",
+		"Pasted and extracted URLs. Press 'c' to copy result.",
+		"URLs extracted. Press 'c' to copy result.",
+		m.SetContent,
+	)
 }
 
 func (m URLExtractorModel) View() tea.View {
@@ -112,14 +101,4 @@ func (m URLExtractorModel) helpView() string {
 	}
 
 	return m.FormatHelpColumns(col1)
-}
-
-// applyContent sets text pasted from the clipboard and reports the outcome in
-// the status bar.
-func (m *URLExtractorModel) applyContent(content string, err error) tea.Cmd {
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	m.SetContent(content)
-	return m.ShowStatusMessage("Pasted and extracted URLs. Press 'c' to copy result.")
 }

@@ -5,8 +5,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
@@ -28,22 +26,7 @@ func NewGraphQLQueryModel(common *ui.CommonModel) GraphQLQueryModel {
 }
 
 func (m GraphQLQueryModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "graphql")
-		case "v":
-			return m, m.loadContent(clipboard.Paste())
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.loadContent(msg.Content, msg.Err)
-	}
-
-	return m, m.UpdatePager(msg)
+	return m, m.RunPager(msg, "graphql", m.SetContent)
 }
 
 func (m GraphQLQueryModel) View() tea.View {
@@ -61,16 +44,6 @@ func (m *GraphQLQueryModel) SetContent(content string) error {
 	}
 	m.SetHighlightedContent(formatted, "graphql")
 	return nil
-}
-
-func (m *GraphQLQueryModel) loadContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }
 
 func (m GraphQLQueryModel) helpView() string {

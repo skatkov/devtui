@@ -3,9 +3,7 @@ package tsv2md
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/skatkov/devtui/internal/clipboard"
 	"github.com/skatkov/devtui/internal/csv2md"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -28,14 +26,7 @@ func NewTSV2MDModel(common *ui.CommonModel) TSV2MDModel {
 func (m TSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
 		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "tsv")
-		case "v":
-			return m, m.applyContent(clipboard.Paste())
 		case "a":
 			m.alignColumns = !m.alignColumns
 			if m.Content == "" {
@@ -49,22 +40,9 @@ func (m TSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.ShowStatusMessage("Columns unaligned")
 		}
-	case editor.EditorFinishedMsg:
-		return m, m.applyContent(msg.Content, msg.Err)
 	}
 
-	return m, m.UpdatePager(msg)
-}
-
-// applyContent shows content read from the clipboard or editor, or the error that occurred.
-func (m *TSV2MDModel) applyContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
+	return m, m.RunPager(msg, "tsv", m.SetContent)
 }
 
 func (m TSV2MDModel) View() tea.View {

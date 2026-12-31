@@ -46,30 +46,6 @@ func TestSetContentConvertsCSV(t *testing.T) {
 	}
 }
 
-func TestPasteConvertsContent(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	if cmd := m.paste(testCSV, nil); cmd == nil {
-		t.Fatal("expected status message command")
-	}
-	assertStatus(t, m, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result.")
-	if m.FormattedContent != testMarkdown {
-		t.Errorf("expected formatted content %q, got %q", testMarkdown, m.FormattedContent)
-	}
-}
-
-func TestPasteShowsClipboardError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.paste(testCSV, errors.New("no clipboard"))
-	assertStatus(t, m, ui.PagerStateErrorMessage, "no clipboard")
-	if m.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", m.Content)
-	}
-}
-
 func TestEditorFinishedMsgConvertsContent(t *testing.T) {
 	t.Parallel()
 
@@ -107,14 +83,6 @@ func TestSetContentInvalidReturnsError(t *testing.T) {
 	if m.FormattedContent != "" {
 		t.Errorf("expected empty formatted content, got %q", m.FormattedContent)
 	}
-}
-
-func TestPasteShowsConvertError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.paste("", nil)
-	assertStatus(t, m, ui.PagerStateErrorMessage, "empty content")
 }
 
 func TestEditorFinishedMsgShowsConvertError(t *testing.T) {

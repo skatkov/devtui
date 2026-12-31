@@ -3,8 +3,6 @@ package markdown
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/glamour"
-	"github.com/skatkov/devtui/internal/clipboard"
-	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -21,33 +19,7 @@ func NewMarkdownModel(common *ui.CommonModel) MarkdownModel {
 }
 
 func (m MarkdownModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if cmd, handled := m.HandleCommonKeys(msg); handled {
-			return m, cmd
-		}
-
-		switch msg.String() {
-		case "e":
-			return m, editor.OpenEditor(m.Content, "md")
-		case "v":
-			content, err := clipboard.Paste()
-			return m, m.applyContent(content, err, "Pasted contents")
-		}
-	case editor.EditorFinishedMsg:
-		return m, m.applyContent(msg.Content, msg.Err, "Markdown content edited")
-	}
-
-	return m, m.UpdatePager(msg)
-}
-
-// applyContent shows content read from the clipboard or editor, or the error that occurred.
-func (m *MarkdownModel) applyContent(content string, err error, status string) tea.Cmd {
-	if err != nil {
-		return m.ShowErrorMessage(err.Error())
-	}
-	m.SetContent(content)
-	return m.ShowStatusMessage(status)
+	return m, m.RunInfalliblePager(msg, "md", "Pasted contents", "Markdown content edited", m.SetContent)
 }
 
 func (m MarkdownModel) View() tea.View {

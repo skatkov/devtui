@@ -15,6 +15,7 @@ import (
 	"github.com/muesli/ansi"
 	"github.com/muesli/reflow/truncate"
 	"github.com/skatkov/devtui/internal/clipboard"
+	"github.com/skatkov/devtui/internal/editor"
 )
 
 // BasePagerModel provides common functionality for pager-based TUI views. There is a lot of common
@@ -32,7 +33,13 @@ type BasePagerModel struct {
 	HelpHeight         int
 }
 
-var copyToClipboard = clipboard.Copy
+const DefaultPasteStatus = "Pasted. Press 'c' to copy result."
+
+var (
+	copyToClipboard    = clipboard.Copy
+	pasteFromClipboard = clipboard.Paste
+	openInEditor       = editor.OpenEditor
+)
 
 func NewBasePagerModel(common *CommonModel, title string) BasePagerModel {
 	model := BasePagerModel{
@@ -125,6 +132,47 @@ func (m *BasePagerModel) UpdatePager(msg tea.Msg) tea.Cmd {
 	var cmd tea.Cmd
 	m.Viewport, cmd = m.Viewport.Update(msg)
 	return cmd
+}
+
+func (m *BasePagerModel) ApplyContent(content string, err error, status string, setContent func(string) error) tea.Cmd {
+	if err == nil {
+		err = setContent(content)
+	}
+	if err != nil {
+		return m.ShowErrorMessage(err.Error())
+	}
+	return m.ShowStatusMessage(status)
+}
+
+func (m *BasePagerModel) HandlePagerInput(msg tea.Msg, ext, pasteStatus, editStatus string, setContent func(string) error) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		if cmd, handled := m.HandleCommonKeys(msg); handled {
+			return cmd
+		}
+		switch msg.String() {
+		case "e":
+			return openInEditor(m.Content, ext)
+		case "v":
+			content, err := pasteFromClipboard()
+			return m.ApplyContent(content, err, pasteStatus, setContent)
+		}
+	case editor.EditorFinishedMsg:
+		return m.ApplyContent(msg.Content, msg.Err, editStatus, setContent)
+	}
+
+	return m.UpdatePager(msg)
+}
+
+func (m *BasePagerModel) RunPager(msg tea.Msg, ext string, setContent func(string) error) tea.Cmd {
+	return m.HandlePagerInput(msg, ext, DefaultPasteStatus, DefaultPasteStatus, setContent)
+}
+
+func (m *BasePagerModel) RunInfalliblePager(msg tea.Msg, ext, pasteStatus, editStatus string, setContent func(string)) tea.Cmd {
+	return m.HandlePagerInput(msg, ext, pasteStatus, editStatus, func(content string) error {
+		setContent(content)
+		return nil
+	})
 }
 
 func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
