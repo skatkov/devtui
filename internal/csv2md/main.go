@@ -82,10 +82,3 @@ func Convert(header string, records [][]string, aligned bool) []string {
 	}
 	return result
 }
-
-func Print(data []string) {
-	constrain.Needs(constrain.Fs)
-	for _, row := range data {
-		fmt.Println(row)
-	}
-}
