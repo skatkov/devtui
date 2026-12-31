@@ -52,7 +52,8 @@ func TestEditorFinishedMsgWithInvalidContentShowsError(t *testing.T) {
 func TestStatusMessageTimeoutReturnsToBrowse(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(t, newModel(), editor.EditorFinishedMsg{Content: `{"id":1}`})
+	model := newModel()
+	model.State = ui.PagerStateStatusMessage
 	model = updateModel(t, model, ui.StatusMessageTimeoutMsg{})
 
 	if model.State != ui.PagerStateBrowse {

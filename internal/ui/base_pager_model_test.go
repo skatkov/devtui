@@ -240,7 +240,6 @@ func TestHandleCommonKeysCopy(t *testing.T) {
 			m.FormattedContent = "formatted"
 
 			cmd, handled := m.HandleCommonKeys(tea.KeyPressMsg{Code: 'c', Text: "c"})
-			m.StatusMessageTimer.Stop()
 			if !handled || cmd == nil {
 				t.Fatalf("expected handled key with command, got handled=%v", handled)
 			}
@@ -378,33 +377,28 @@ func TestHandlePagerInput(t *testing.T) {
 	if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply); cmd == nil {
 		t.Fatal("expected status command on paste")
 	}
-	m.StatusMessageTimer.Stop()
 	if m.Content != "from-clip" || m.State != PagerStateStatusMessage || m.StatusMessage != "pasted" {
 		t.Fatalf("unexpected state after paste: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
 	}
 
 	pasteFromClipboard = func() (string, error) { return "ignored", errors.New("no clipboard") }
 	m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply)
-	m.StatusMessageTimer.Stop()
 	if m.Content != "from-clip" || m.State != PagerStateErrorMessage || m.StatusMessage != "no clipboard" {
 		t.Fatalf("unexpected state after clipboard error: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
 	}
 
 	pasteFromClipboard = func() (string, error) { return "bad", nil }
 	m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "yaml", "pasted", "edited", apply)
-	m.StatusMessageTimer.Stop()
 	if m.State != PagerStateErrorMessage || m.StatusMessage != "parse failed" {
 		t.Fatalf("unexpected state after paste parse error: state=%v msg=%q", m.State, m.StatusMessage)
 	}
 
 	m.HandlePagerInput(editor.EditorFinishedMsg{Content: "from-editor"}, "yaml", "pasted", "edited", apply)
-	m.StatusMessageTimer.Stop()
 	if m.Content != "from-editor" || m.State != PagerStateStatusMessage || m.StatusMessage != "edited" {
 		t.Fatalf("unexpected state after edit: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
 	}
 
 	m.HandlePagerInput(editor.EditorFinishedMsg{Err: errors.New("editor crash"), Content: "ignored"}, "yaml", "pasted", "edited", apply)
-	m.StatusMessageTimer.Stop()
 	if m.Content != "from-editor" || m.State != PagerStateErrorMessage || m.StatusMessage != "editor crash" {
 		t.Fatalf("unexpected state after editor error: content=%q state=%v msg=%q", m.Content, m.State, m.StatusMessage)
 	}
@@ -423,7 +417,6 @@ func TestRunPagerHelpers(t *testing.T) {
 		m.Content = s
 		return nil
 	})
-	m.StatusMessageTimer.Stop()
 	if m.Content != "ok" || m.State != PagerStateStatusMessage || m.StatusMessage != DefaultPasteStatus {
 		t.Fatalf("RunPager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
 	}
@@ -431,7 +424,6 @@ func TestRunPagerHelpers(t *testing.T) {
 	m.RunInfalliblePager(editor.EditorFinishedMsg{Content: "always"}, "txt", "p", "e", func(s string) {
 		m.Content = s
 	})
-	m.StatusMessageTimer.Stop()
 	if m.Content != "always" || m.State != PagerStateStatusMessage || m.StatusMessage != "e" {
 		t.Fatalf("RunInfalliblePager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
 	}
@@ -488,27 +480,26 @@ func TestShowMessages(t *testing.T) {
 	if m.ShowStatusMessage("saved") == nil {
 		t.Fatal("expected a timeout command")
 	}
-	if m.State != PagerStateStatusMessage || m.StatusMessage != "saved" {
-		t.Fatalf("got state %v message %q", m.State, m.StatusMessage)
+	if m.State != PagerStateStatusMessage || m.StatusMessage != "saved" || m.statusSeq != 1 {
+		t.Fatalf("got state %v message %q seq %d", m.State, m.StatusMessage, m.statusSeq)
 	}
-	first := m.StatusMessageTimer
 
 	if m.ShowErrorMessage("failed") == nil {
 		t.Fatal("expected a timeout command")
 	}
-	if m.State != PagerStateErrorMessage || m.StatusMessage != "failed" {
-		t.Fatalf("got state %v message %q", m.State, m.StatusMessage)
-	}
-	second := m.StatusMessageTimer
-	if first.Stop() {
-		t.Fatal("expected the previous timer to be stopped")
+	if m.State != PagerStateErrorMessage || m.StatusMessage != "failed" || m.statusSeq != 2 {
+		t.Fatalf("got state %v message %q seq %d", m.State, m.StatusMessage, m.statusSeq)
 	}
 
-	m.ShowStatusMessage("again")
-	if second.Stop() {
-		t.Fatal("expected the previous timer to be stopped")
+	m.UpdatePager(StatusMessageTimeoutMsg{seq: 1})
+	if m.State != PagerStateErrorMessage {
+		t.Fatalf("expected stale timeout to be ignored, got %v", m.State)
 	}
-	m.StatusMessageTimer.Stop()
+
+	m.UpdatePager(StatusMessageTimeoutMsg{seq: 2})
+	if m.State != PagerStateBrowse {
+		t.Fatalf("expected matching timeout to reset state, got %v", m.State)
+	}
 }
 
 func TestStatusBarView(t *testing.T) {

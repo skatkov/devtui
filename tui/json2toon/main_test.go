@@ -389,11 +389,8 @@ func TestOptionKeysWithInvalidContentShowError(t *testing.T) {
 	t.Parallel()
 
 	for _, key := range []rune{'i', 'l'} {
-		model := updateModel(t, newModel(), editor.EditorFinishedMsg{Content: `{`})
-		model = updateModel(t, model, ui.StatusMessageTimeoutMsg{})
-		if model.State != ui.PagerStateBrowse {
-			t.Fatalf("expected browse state after timeout, got %v", model.State)
-		}
+		model := newModel()
+		model.Content = `{`
 
 		model = updateModel(t, model, textKeypress(key))
 		if model.State != ui.PagerStateErrorMessage {
