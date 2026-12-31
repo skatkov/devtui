@@ -59,49 +59,63 @@ func Convert(content string) (string, error) {
 func setValue(internal map[string]any, attribute, value string) error {
 	for path := attribute; ; {
 		part, rest, hasMore := strings.Cut(path, ".")
-		cur, put, err := slot(internal, part, hasMore)
+		key, idx, isArray, err := arrayContentMatch(part)
 		if err != nil {
 			return fmt.Errorf("invalid CSV header %q: %w", attribute, err)
 		}
-		if !hasMore {
-			switch v := cur.(type) {
-			case []any:
-				return fmt.Errorf("invalid CSV header %q: array used as scalar", attribute)
-			case map[string]any:
-				if len(v) > 0 {
-					return fmt.Errorf("invalid CSV header %q: object used as scalar", attribute)
-				}
+		var cur any
+		var arr []any
+		if isArray {
+			var ok bool
+			arr, ok = internal[key].([]any)
+			if !ok && internal[key] != nil {
+				return fmt.Errorf("invalid CSV header %q: key %q is used as both object and array", attribute, key)
 			}
-			put(value)
+			arr = padArray(arr, idx, hasMore)
+			cur = arr[idx]
+		} else {
+			cur = internal[key]
+		}
+		updated, next, reason := resolveSlot(cur, hasMore, value)
+		if reason != "" {
+			return fmt.Errorf("invalid CSV header %q: %s", attribute, reason)
+		}
+		if isArray {
+			arr[idx] = updated
+			internal[key] = arr
+		} else {
+			internal[key] = updated
+		}
+		if !hasMore {
 			return nil
-		}
-		if cur == nil {
-			cur = map[string]any{}
-			put(cur)
-		}
-		next, ok := cur.(map[string]any)
-		if !ok {
-			return fmt.Errorf("invalid CSV header %q: scalar used as object", attribute)
 		}
 		internal, path = next, rest
 	}
 }
 
-func slot(internal map[string]any, part string, padObj bool) (any, func(any), error) {
-	key, idx, isArray, err := arrayContentMatch(part)
-	if err != nil {
-		return nil, nil, err
+func resolveSlot(cur any, hasMore bool, value string) (any, map[string]any, string) {
+	constrain.NoPanic()
+	constrain.Terminates()
+	if !hasMore {
+		switch v := cur.(type) {
+		case []any:
+			return nil, nil, "array used as scalar"
+		case map[string]any:
+			if len(v) > 0 {
+				return nil, nil, "object used as scalar"
+			}
+		}
+		return value, nil, ""
 	}
-	if !isArray {
-		return internal[key], func(v any) { internal[key] = v }, nil
+	if cur == nil {
+		m := map[string]any{}
+		return m, m, ""
 	}
-	arr, ok := internal[key].([]any)
-	if !ok && internal[key] != nil {
-		return nil, nil, fmt.Errorf("key %q is used as both object and array", key)
+	m, ok := cur.(map[string]any)
+	if !ok {
+		return nil, nil, "scalar used as object"
 	}
-	arr = padArray(arr, idx, padObj)
-	internal[key] = arr
-	return arr[idx], func(v any) { arr[idx] = v }, nil
+	return m, m, ""
 }
 
 // padArray grows arr until idx is in range, filling new object slots when padObj is true.
