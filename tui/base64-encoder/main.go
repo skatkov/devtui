@@ -51,15 +51,9 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
-		} else {
-			err := m.SetContent(msg.Content)
-
-			if err != nil {
-				cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage("Content encoded. Press 'c' to copy result."))
-			}
 		}
+		m.SetContent(msg.Content)
+		cmds = append(cmds, m.ShowStatusMessage("Content encoded. Press 'c' to copy result."))
 	case tea.WindowSizeMsg:
 		// Handle window size change with custom logic for re-wrapping
 		m.Common.Width = msg.Width
@@ -78,10 +72,7 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		// Re-wrap content with new width
-		err := m.SetContent(m.Content)
-		if err != nil {
-			cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-		}
+		m.SetContent(m.Content)
 	}
 
 	m.Viewport, cmd = m.Viewport.Update(msg)
@@ -94,7 +85,7 @@ func (m Base64Model) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *Base64Model) SetContent(content string) error {
+func (m *Base64Model) SetContent(content string) {
 	m.Content = content
 
 	// Encode to base64
@@ -117,18 +108,13 @@ func (m *Base64Model) SetContent(content string) error {
 	m.FormattedContent = result // Keep original unwrapped for copying
 
 	m.Viewport.SetContent(strings.Join(lines, "\n"))
-
-	return nil
 }
 
 func (m *Base64Model) paste(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
-
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage("Pasted and encoded. Press 'c' to copy result.")
 }
 

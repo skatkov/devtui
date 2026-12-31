@@ -43,10 +43,7 @@ in a formatted table. Input can be a string argument or piped from stdin.`,
 			return err
 		}
 
-		stats, err := textanalyzer.Analyze(text)
-		if err != nil {
-			return err
-		}
+		stats := textanalyzer.Analyze(text)
 
 		_, err = fmt.Fprintln(cmd.OutOrStdout(), table.New().Border(lipgloss.NormalBorder()).
 			Row("Characters", strconv.Itoa(stats.Characters)).

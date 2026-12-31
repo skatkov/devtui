@@ -26,9 +26,7 @@ func TestSetContentRendersMarkdown(t *testing.T) {
 	t.Parallel()
 
 	m := NewMarkdownModel(&ui.CommonModel{Width: 80, Height: 24})
-	if err := m.SetContent("# Hello"); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
+	m.SetContent("# Hello")
 	if m.Content != "# Hello" {
 		t.Fatalf("expected content %q, got %q", "# Hello", m.Content)
 	}
@@ -41,12 +39,8 @@ func TestSetContentEmptyClearsOutput(t *testing.T) {
 	t.Parallel()
 
 	m := NewMarkdownModel(&ui.CommonModel{Width: 80, Height: 24})
-	if err := m.SetContent("# Hello"); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if err := m.SetContent(""); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
+	m.SetContent("# Hello")
+	m.SetContent("")
 	if m.FormattedContent != "" {
 		t.Fatalf("expected empty output, got %q", m.FormattedContent)
 	}

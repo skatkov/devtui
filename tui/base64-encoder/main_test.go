@@ -35,9 +35,7 @@ func TestSetContentEncodes(t *testing.T) {
 	t.Parallel()
 
 	m := newSizedModel(80, 24)
-	if err := m.SetContent("hello"); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	m.SetContent("hello")
 	if m.FormattedContent != "aGVsbG8=" {
 		t.Errorf("expected formatted content %q, got %q", "aGVsbG8=", m.FormattedContent)
 	}
@@ -50,10 +48,8 @@ func TestSetContentEmptyClearsOutput(t *testing.T) {
 	t.Parallel()
 
 	m := newSizedModel(80, 24)
-	_ = m.SetContent("hello")
-	if err := m.SetContent(""); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	m.SetContent("hello")
+	m.SetContent("")
 	if m.Content != "" || m.FormattedContent != "" || m.Viewport.GetContent() != "" {
 		t.Errorf("expected empty model, got content %q, formatted %q", m.Content, m.FormattedContent)
 	}
@@ -78,7 +74,7 @@ func TestSetContentWrapsToWidth(t *testing.T) {
 			t.Parallel()
 
 			m := newSizedModel(tt.width, 24)
-			_ = m.SetContent(tt.input)
+			m.SetContent(tt.input)
 			assertLineLengths(t, m.Viewport.GetContent(), tt.wantLines)
 			if strings.Contains(m.FormattedContent, "\n") {
 				t.Errorf("expected unwrapped formatted content, got %q", m.FormattedContent)
@@ -106,7 +102,7 @@ func TestWindowSizeMsgRewrapsContent(t *testing.T) {
 	t.Parallel()
 
 	m := newSizedModel(80, 24)
-	_ = m.SetContent(strings.Repeat("a", 30))
+	m.SetContent(strings.Repeat("a", 30))
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 24, Height: 24})
 	got := next.(Base64Model)
 	assertLineLengths(t, got.Viewport.GetContent(), []int{20, 20})
@@ -119,7 +115,7 @@ func TestWindowSizeMsgKeepsScrollPosition(t *testing.T) {
 	t.Parallel()
 
 	m := newSizedModel(24, 5)
-	_ = m.SetContent(strings.Repeat("a", 300))
+	m.SetContent(strings.Repeat("a", 300))
 	next, _ := m.Update(codeKeypress(tea.KeyDown))
 	next, _ = next.Update(tea.WindowSizeMsg{Width: 24, Height: 5})
 	got := next.(Base64Model)
@@ -194,7 +190,7 @@ func TestKeyPressScrollsViewport(t *testing.T) {
 	t.Parallel()
 
 	m := newSizedModel(24, 5)
-	_ = m.SetContent(strings.Repeat("a", 300))
+	m.SetContent(strings.Repeat("a", 300))
 	next, _ := m.Update(codeKeypress(tea.KeyDown))
 	got := next.(Base64Model)
 	if offset := got.Viewport.YOffset(); offset != 1 {
