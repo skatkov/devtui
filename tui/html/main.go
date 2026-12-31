@@ -44,12 +44,10 @@ func (m HTMLFormatterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadContent shows content from the clipboard or editor, or the error that came with it.
 func (m *HTMLFormatterModel) loadContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }
 
@@ -57,10 +55,9 @@ func (m HTMLFormatterModel) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *HTMLFormatterModel) SetContent(content string) error {
+func (m *HTMLFormatterModel) SetContent(content string) {
 	m.Content = content
 	m.SetHighlightedContent(htmlfmt.Format(content), "html")
-	return nil
 }
 
 func (m HTMLFormatterModel) helpView() string {

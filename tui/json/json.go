@@ -46,12 +46,10 @@ func (m JsonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadContent shows content from the clipboard or editor, or the error that came with it.
 func (m *JsonModel) loadContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage("Pasted. Press 'c' to copy")
 }
 
@@ -59,10 +57,9 @@ func (m JsonModel) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *JsonModel) SetContent(content string) error {
+func (m *JsonModel) SetContent(content string) {
 	m.Content = content
 	m.SetHighlightedContent(FormatJSON(content), "json")
-	return nil
 }
 
 func (m JsonModel) helpView() string {

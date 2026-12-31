@@ -34,9 +34,7 @@ func TestSetContent(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	if err := model.SetContent("<a><b>1</b></a>"); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent("<a><b>1</b></a>")
 	if model.FormattedContent != formattedXML {
 		t.Fatalf("expected formatted XML, got %q", model.FormattedContent)
 	}
@@ -131,9 +129,7 @@ func TestUpdateScrollsViewport(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	if err := model.SetContent("<a>" + strings.Repeat("<b>1</b>", 50) + "</a>"); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent("<a>" + strings.Repeat("<b>1</b>", 50) + "</a>")
 	next, _ := model.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	model = next.(XMLFormatterModel)
 	if offset := model.Viewport.YOffset(); offset != 1 {

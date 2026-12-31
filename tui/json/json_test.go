@@ -73,9 +73,7 @@ func TestSetContent(t *testing.T) {
 	t.Parallel()
 
 	model := newModel()
-	if err := model.SetContent(`{"a":1}`); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent(`{"a":1}`)
 
 	if model.Content != `{"a":1}` {
 		t.Errorf("expected raw content to be kept, got %q", model.Content)

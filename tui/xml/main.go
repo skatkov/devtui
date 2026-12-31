@@ -46,10 +46,9 @@ func (m XMLFormatterModel) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *XMLFormatterModel) SetContent(content string) error {
+func (m *XMLFormatterModel) SetContent(content string) {
 	m.Content = content
 	m.SetHighlightedContent(xmlfmt.FormatXML(content, "\t", "  "), "xml")
-	return nil
 }
 
 func (m XMLFormatterModel) helpView() string {
@@ -66,11 +65,9 @@ func (m XMLFormatterModel) helpView() string {
 // applyContent sets content that came from the clipboard or the editor and
 // reports the outcome in the status bar.
 func (m *XMLFormatterModel) applyContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage("Pasted. Press 'c' to copy result.")
 }
