@@ -12,38 +12,49 @@ const Title = "CSV to Markdown Table Converter"
 
 type CSV2MDModel struct {
 	ui.BasePagerModel
-	alignColumns bool
+	AlignColumns bool
+	comma        rune
+	ext          string
+}
+
+func NewDelimitedModel(common *ui.CommonModel, title string, comma rune, ext string) CSV2MDModel {
+	return CSV2MDModel{
+		BasePagerModel: ui.NewBasePagerModel(common, title),
+		AlignColumns:   true,
+		comma:          comma,
+		ext:            ext,
+	}
 }
 
 func NewCSV2MDModel(common *ui.CommonModel) CSV2MDModel {
-	model := CSV2MDModel{
-		BasePagerModel: ui.NewBasePagerModel(common, Title),
-		alignColumns:   true, // default to aligned columns
-	}
-
-	return model
+	return NewDelimitedModel(common, Title, ',', "csv")
 }
 
 func (m CSV2MDModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.UpdateDelimited(msg)
+	return m, cmd
+}
+
+func (m *CSV2MDModel) UpdateDelimited(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "a":
-			m.alignColumns = !m.alignColumns
+			m.AlignColumns = !m.AlignColumns
 			if m.Content == "" {
-				return m, nil
+				return nil
 			}
 			if err := m.SetContent(m.Content); err != nil {
-				return m, m.ShowErrorMessage(err.Error())
+				return m.ShowErrorMessage(err.Error())
 			}
-			if m.alignColumns {
-				return m, m.ShowStatusMessage("Columns aligned")
+			if m.AlignColumns {
+				return m.ShowStatusMessage("Columns aligned")
 			}
-			return m, m.ShowStatusMessage("Columns unaligned")
+			return m.ShowStatusMessage("Columns unaligned")
 		}
 	}
 
-	return m, m.RunPager(msg, "csv", m.SetContent)
+	return m.RunPager(msg, m.ext, m.SetContent)
 }
 
 func (m CSV2MDModel) View() tea.View {
@@ -53,7 +64,7 @@ func (m CSV2MDModel) View() tea.View {
 func (m *CSV2MDModel) SetContent(content string) error {
 	m.Content = content
 
-	formatted, err := csv2md.ConvertDelimited(content, ',', m.alignColumns)
+	formatted, err := csv2md.ConvertDelimited(content, m.comma, m.AlignColumns)
 	if err != nil {
 		return err
 	}

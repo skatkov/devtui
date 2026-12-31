@@ -120,7 +120,7 @@ func TestAlignKeyWithoutContentOnlyToggles(t *testing.T) {
 	m := newSizedModel()
 	next, _ := m.Update(alignKeypress())
 	got := next.(CSV2MDModel)
-	if got.alignColumns {
+	if got.AlignColumns {
 		t.Error("expected columns to be unaligned")
 	}
 	if got.State != ui.PagerStateBrowse {
