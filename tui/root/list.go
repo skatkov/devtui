@@ -275,10 +275,8 @@ func (m *listModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyPressMsg:
+		// The list quits on q and ctrl+c itself, and takes q as text while the filter is typed.
 		switch keypress := msg.String(); keypress {
-		case "q", "ctrl+c":
-			return m, tea.Quit
-
 		case "enter":
 			m.common.LastSelectedItem = m.list.Index()
 			i, ok := m.list.SelectedItem().(MenuOption)

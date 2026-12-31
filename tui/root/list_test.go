@@ -294,6 +294,29 @@ func TestListQuitKeys(t *testing.T) {
 	}
 }
 
+func TestListFilterTakesQAsText(t *testing.T) {
+	useTempConfig(t)
+	m := newListModel(&ui.CommonModel{})
+
+	for _, r := range "/gq" {
+		_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
+		if cmd == nil {
+			continue
+		}
+		if _, ok := cmd().(tea.QuitMsg); ok {
+			t.Fatalf("expected %q not to quit", r)
+		}
+	}
+	if got := m.list.FilterValue(); got != "gq" {
+		t.Fatalf("expected filter %q, got %q", "gq", got)
+	}
+
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl}))
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("expected ctrl+c to quit while filtering")
+	}
+}
+
 func TestRefreshOrder(t *testing.T) {
 	useTempConfig(t)
 	m := newListModel(&ui.CommonModel{})
