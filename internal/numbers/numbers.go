@@ -33,7 +33,7 @@ type Result struct {
 }
 
 // Bases lists supported base conversions.
-var Bases = []Base{
+var Bases = [...]Base{
 	{Label: "Base 2 (binary)", Base: 2},
 	{Label: "Base 8 (octal)", Base: 8},
 	{Label: "Base 10 (decimal)", Base: 10},
@@ -42,6 +42,9 @@ var Bases = []Base{
 
 // DefaultBase returns the default base (decimal).
 func DefaultBase() Base {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
 	return Bases[2]
 }
 
