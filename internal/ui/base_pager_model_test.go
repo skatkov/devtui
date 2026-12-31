@@ -464,6 +464,11 @@ func TestShowMessages(t *testing.T) {
 		t.Fatalf("expected stale timeout to be ignored, got %v", m.State)
 	}
 
+	m.RunPager(StatusMessageTimeoutMsg{seq: 3}, "txt", nopSetContent)
+	if m.State != PagerStateErrorMessage {
+		t.Fatalf("expected mismatched future timeout to be ignored, got %v", m.State)
+	}
+
 	m.RunPager(StatusMessageTimeoutMsg{seq: 2}, "txt", nopSetContent)
 	if m.State != PagerStateBrowse {
 		t.Fatalf("expected matching timeout to reset state, got %v", m.State)

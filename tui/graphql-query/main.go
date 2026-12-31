@@ -57,14 +57,6 @@ func (m GraphQLQueryModel) helpView() string {
 	return m.FormatHelpColumns(col1)
 }
 
-func formatGraphQL(content string) string {
-	formatted, err := parseAndFormatGraphQL(content)
-	if err != nil {
-		return content
-	}
-	return formatted
-}
-
 func parseAndFormatGraphQL(content string) (string, error) {
 	query, err := parser.ParseQuery(&ast.Source{Input: content})
 	if err != nil {

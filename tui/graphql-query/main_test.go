@@ -88,26 +88,19 @@ func TestSetContentInvalidReturnsError(t *testing.T) {
 	}
 }
 
-func TestFormatGraphQL(t *testing.T) {
+func TestParseAndFormatGraphQL(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name  string
-		input string
-		want  string
-	}{
-		{"valid query", testQuery, testFormattedQuery},
-		{"invalid query", testInvalidQuery, testInvalidQuery},
+	got, err := parseAndFormatGraphQL(testQuery)
+	if err != nil {
+		t.Fatalf("parseAndFormatGraphQL(%q) error = %v", testQuery, err)
+	}
+	if got != testFormattedQuery {
+		t.Errorf("parseAndFormatGraphQL(%q) = %q, want %q", testQuery, got, testFormattedQuery)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			if got := formatGraphQL(tt.input); got != tt.want {
-				t.Errorf("formatGraphQL(%q) = %q, want %q", tt.input, got, tt.want)
-			}
-		})
+	if _, err := parseAndFormatGraphQL(testInvalidQuery); err == nil {
+		t.Fatalf("parseAndFormatGraphQL(%q) expected error", testInvalidQuery)
 	}
 }
 
