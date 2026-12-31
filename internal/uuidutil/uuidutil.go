@@ -20,6 +20,7 @@ type Field struct {
 // Decode extracts human-readable fields from a UUID.
 func Decode(id uuid.UUID) []Field {
 	constrain.Needs()
+	constrain.Ensures(func(fields []Field) bool { return len(fields) == 0 || 5 <= len(fields) })
 	if id == uuid.Nil {
 		return nil
 	}
@@ -57,6 +58,9 @@ func Decode(id uuid.UUID) []Field {
 // FieldsToRows converts decoded fields into table rows.
 func FieldsToRows(fields []Field) [][]string {
 	constrain.Needs()
+	constrain.Ensures(func(rows [][]string) bool { return len(rows) == len(fields) })
+	constrain.NoPanic()
+	constrain.Terminates()
 	rows := make([][]string, len(fields))
 	for i, field := range fields {
 		rows[i] = []string{field.Name, field.Value}
@@ -92,6 +96,9 @@ func colonHex(format string, b []byte) string {
 }
 
 func mapVariant(v uuid.Variant) string {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
 	switch v {
 	case uuid.Invalid:
 		return "Invalid UUID"

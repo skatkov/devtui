@@ -64,13 +64,13 @@ func Convert(input string, base int) (Result, error) {
 		return Result{}, err
 	}
 
-	conversions := make([]Conversion, 0, len(Bases))
-	for _, info := range Bases {
-		conversions = append(conversions, Conversion{
+	conversions := make([]Conversion, len(Bases))
+	for i, info := range Bases {
+		conversions[i] = Conversion{
 			Label: info.Label,
 			Base:  info.Base,
 			Value: strconv.FormatInt(value, info.Base),
-		})
+		}
 	}
 
 	return Result{
