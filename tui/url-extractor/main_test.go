@@ -64,9 +64,7 @@ func TestSetContent(t *testing.T) {
 
 			model := newTestModel()
 			model.StrictMode = tt.strict
-			if err := model.SetContent(tt.input); err != nil {
-				t.Fatalf("SetContent() error = %v", err)
-			}
+			model.SetContent(tt.input)
 			if model.Content != tt.input {
 				t.Fatalf("expected content %q, got %q", tt.input, model.Content)
 			}
@@ -84,12 +82,8 @@ func TestSetContentEmptyClearsPreviousResult(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	if err := model.SetContent(sampleText); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
-	if err := model.SetContent(""); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent(sampleText)
+	model.SetContent("")
 	if model.FormattedContent != "" || model.Viewport.GetContent() != "" {
 		t.Fatalf("expected empty result, got %q", model.FormattedContent)
 	}
@@ -129,9 +123,7 @@ func TestUpdateTogglesStrictMode(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel()
-	if err := model.SetContent(sampleText); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent(sampleText)
 
 	tests := []struct {
 		strict      bool
@@ -220,9 +212,7 @@ func TestUpdateScrollsViewport(t *testing.T) {
 	for i := range 30 {
 		input.WriteString("https://a.com/" + strings.Repeat("x", i) + "\n")
 	}
-	if err := model.SetContent(input.String()); err != nil {
-		t.Fatalf("SetContent() error = %v", err)
-	}
+	model.SetContent(input.String())
 	updateModel(model, tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if offset := model.Viewport.YOffset(); offset != 1 {
 		t.Fatalf("expected viewport offset 1, got %d", offset)

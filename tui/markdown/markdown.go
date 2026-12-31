@@ -1,8 +1,6 @@
 package markdown
 
 import (
-	"bytes"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/glamour"
 	"github.com/skatkov/devtui/internal/clipboard"
@@ -61,12 +59,10 @@ func (m MarkdownModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // applyContent shows content read from the clipboard or editor, or the error that occurred.
 func (m *MarkdownModel) applyContent(content string, err error, status string) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage(status)
 }
 
@@ -74,13 +70,13 @@ func (m MarkdownModel) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *MarkdownModel) SetContent(content string) error {
+func (m *MarkdownModel) SetContent(content string) {
 	m.Content = content
 
 	if content == "" {
 		m.FormattedContent = ""
 		m.Viewport.SetContent("")
-		return nil
+		return
 	}
 
 	// Render markdown with glamour
@@ -91,13 +87,7 @@ func (m *MarkdownModel) SetContent(content string) error {
 	}
 
 	m.FormattedContent = out
-
-	// Set content in viewport
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
-
-	return nil
+	m.Viewport.SetContent(m.FormattedContent)
 }
 
 func (m MarkdownModel) helpView() string {

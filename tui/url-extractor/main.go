@@ -2,7 +2,6 @@
 package urlextractor
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
 
@@ -52,22 +51,14 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, m.applyContent(clipboard.Paste()))
 		case "s":
 			m.StrictMode = !m.StrictMode
+			mode := ModeRelaxed
+			if m.StrictMode {
+				mode = ModeStrict
+			}
 			if m.Content != "" {
-				err := m.SetContent(m.Content)
-				if err != nil {
-					cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-				} else {
-					mode := ModeRelaxed
-					if m.StrictMode {
-						mode = ModeStrict
-					}
-					cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode. Press 'c' to copy result.", mode)))
-				}
+				m.SetContent(m.Content)
+				cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode. Press 'c' to copy result.", mode)))
 			} else {
-				mode := ModeRelaxed
-				if m.StrictMode {
-					mode = ModeStrict
-				}
 				cmds = append(cmds, m.ShowStatusMessage(fmt.Sprintf("Switched to %s mode.", mode)))
 			}
 		}
@@ -77,15 +68,9 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case editor.EditorFinishedMsg:
 		if msg.Err != nil {
 			return m, m.ShowErrorMessage(msg.Err.Error())
-		} else {
-			err := m.SetContent(msg.Content)
-
-			if err != nil {
-				cmds = append(cmds, m.ShowErrorMessage(err.Error()))
-			} else {
-				cmds = append(cmds, m.ShowStatusMessage("URLs extracted. Press 'c' to copy result."))
-			}
 		}
+		m.SetContent(msg.Content)
+		cmds = append(cmds, m.ShowStatusMessage("URLs extracted. Press 'c' to copy result."))
 	case tea.WindowSizeMsg:
 		cmd = m.HandleWindowSizeMsg(msg)
 		cmds = append(cmds, cmd)
@@ -101,7 +86,7 @@ func (m URLExtractorModel) View() tea.View {
 	return m.RenderView(m.helpView)
 }
 
-func (m *URLExtractorModel) SetContent(content string) error {
+func (m *URLExtractorModel) SetContent(content string) {
 	m.Content = content
 
 	// Extract URLs based on mode
@@ -122,15 +107,8 @@ func (m *URLExtractorModel) SetContent(content string) error {
 		}
 	}
 
-	result := strings.Join(uniqueURLs, "\n")
-	m.FormattedContent = result
-
-	// Set content in viewport
-	var buf bytes.Buffer
-	buf.WriteString(m.FormattedContent)
-	m.Viewport.SetContent(buf.String())
-
-	return nil
+	m.FormattedContent = strings.Join(uniqueURLs, "\n")
+	m.Viewport.SetContent(m.FormattedContent)
 }
 
 func (m URLExtractorModel) helpView() string {
@@ -153,11 +131,9 @@ func (m URLExtractorModel) helpView() string {
 // applyContent sets text pasted from the clipboard and reports the outcome in
 // the status bar.
 func (m *URLExtractorModel) applyContent(content string, err error) tea.Cmd {
-	if err == nil {
-		err = m.SetContent(content)
-	}
 	if err != nil {
 		return m.ShowErrorMessage(err.Error())
 	}
+	m.SetContent(content)
 	return m.ShowStatusMessage("Pasted and extracted URLs. Press 'c' to copy result.")
 }

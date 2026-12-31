@@ -78,11 +78,7 @@ func TestTextAnalyzer_AnalyzeString(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Analyze(tt.text)
-			if err != nil {
-				t.Errorf("TextAnalyzer.AnalyzeString() error = %v", err)
-				return
-			}
+			got := Analyze(tt.text)
 
 			// Compare field by field for better error messages
 			if got.Characters != tt.expected.Characters {
@@ -126,11 +122,7 @@ func TestTextAnalyzer_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Analyze(tt.text)
-			if err != nil {
-				t.Errorf("TextAnalyzer.Analyze() error = %v", err)
-				return
-			}
+			got := Analyze(tt.text)
 
 			if !reflect.DeepEqual(got, tt.expected) {
 				t.Errorf("TextAnalyzer.Analyze() = %+v, want %+v", got, tt.expected)

@@ -19,24 +19,19 @@ type TextStats struct {
 }
 
 // Analyze processes the given text and returns statistical information
-func Analyze(text string) (TextStats, error) {
-	constrain.Fails()
+func Analyze(text string) TextStats {
 	constrain.NoPanic()
 	constrain.Terminates()
 	stats := TextStats{}
 
-	stats.Characters = len([]rune(text))
-
-	// Count spaces
 	for _, r := range text {
+		stats.Characters++
 		if unicode.IsSpace(r) {
 			stats.Spaces++
 		}
 	}
 
-	// Count words
-	fields := strings.Fields(text)
-	stats.Words = len(fields)
+	stats.Words = len(strings.Fields(text))
 
-	return stats, nil
+	return stats
 }
