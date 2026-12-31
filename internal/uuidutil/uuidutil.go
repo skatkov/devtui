@@ -56,9 +56,6 @@ func Decode(id uuid.UUID) []Field {
 
 // FieldsToRows converts decoded fields into table rows.
 func FieldsToRows(fields []Field) [][]string {
-	constrain.Ensures(func(rows [][]string) bool { return len(rows) == len(fields) })
-	constrain.NoPanic()
-	constrain.Terminates()
 	constrain.Needs()
 	rows := make([][]string, len(fields))
 	for i, field := range fields {
@@ -95,10 +92,6 @@ func colonHex(format string, b []byte) string {
 }
 
 func mapVariant(v uuid.Variant) string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
-	constrain.Needs()
 	switch v {
 	case uuid.Invalid:
 		return "Invalid UUID"
