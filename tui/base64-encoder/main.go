@@ -30,6 +30,10 @@ func NewBase64Model(common *ui.CommonModel) Base64Model {
 }
 
 func (m Base64Model) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -97,6 +101,7 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Base64Model) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")
@@ -111,6 +116,7 @@ func (m Base64Model) View() tea.View {
 
 func (m *Base64Model) SetContent(content string) error {
 	constrain.Fails()
+	constrain.Needs()
 	m.Content = content
 
 	// Encode to base64

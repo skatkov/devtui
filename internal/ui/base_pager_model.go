@@ -45,6 +45,10 @@ func NewBasePagerModel(common *CommonModel, title string) BasePagerModel {
 }
 
 func (m BasePagerModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return nil
 }
 
@@ -72,12 +76,14 @@ func (m *BasePagerModel) HandleCommonKeys(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 }
 
 func (m BasePagerModel) NewView(content string) tea.View {
+	constrain.Needs()
 	v := tea.NewView(content)
 	v.AltScreen = true
 	return v
 }
 
 func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
+	constrain.Needs()
 	m.Common.Width = msg.Width
 	m.Common.Height = msg.Height
 
@@ -95,6 +101,7 @@ func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 }
 
 func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
+	constrain.Needs(constrain.Clock)
 	m.State = PagerStateErrorMessage
 	m.StatusMessage = message
 	if m.StatusMessageTimer != nil {
@@ -106,6 +113,7 @@ func (m *BasePagerModel) ShowErrorMessage(message string) tea.Cmd {
 }
 
 func (m *BasePagerModel) ShowStatusMessage(message string) tea.Cmd {
+	constrain.Needs(constrain.Clock)
 	m.State = PagerStateStatusMessage
 	m.StatusMessage = message
 	if m.StatusMessageTimer != nil {
@@ -117,6 +125,7 @@ func (m *BasePagerModel) ShowStatusMessage(message string) tea.Cmd {
 }
 
 func (m *BasePagerModel) SetSize(w, h int) {
+	constrain.Needs()
 	m.Common.Width = w
 	m.Common.Height = h
 
@@ -132,6 +141,7 @@ func (m *BasePagerModel) SetSize(w, h int) {
 }
 
 func (m *BasePagerModel) ToggleHelp() {
+	constrain.Needs()
 	m.ShowHelp = !m.ShowHelp
 	m.SetSize(m.Common.Width, m.Common.Height)
 
@@ -141,6 +151,7 @@ func (m *BasePagerModel) ToggleHelp() {
 }
 
 func (m *BasePagerModel) StatusBarView() string {
+	constrain.Needs()
 	appName := AppNameStyle(" " + m.Title + " ")
 
 	// Scroll percent
@@ -183,6 +194,7 @@ func (m *BasePagerModel) StatusBarView() string {
 
 // FormatHelpColumns formats the help view with columns
 func (m *BasePagerModel) FormatHelpColumns(col1 []string) string {
+	constrain.Needs()
 	s := "\n"
 	s += "k/↑      up                  " + helpColumnValue(col1, 0) + "\n"
 	s += "j/↓      down                " + helpColumnValue(col1, 1) + "\n"

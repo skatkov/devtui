@@ -12,6 +12,7 @@ import (
 	"github.com/skatkov/devtui/internal/editor"
 	structgen "github.com/skatkov/devtui/internal/structgen"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "YAML to Go Struct Converter"
@@ -29,6 +30,10 @@ func NewYamlStructModel(common *ui.CommonModel) YamlStructModel {
 }
 
 func (m YamlStructModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -66,6 +71,7 @@ func (m YamlStructModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m YamlStructModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

@@ -12,6 +12,7 @@ import (
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/htmlfmt"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "HTML Formatter"
@@ -29,6 +30,10 @@ func NewHTMLFormatterModel(common *ui.CommonModel) HTMLFormatterModel {
 }
 
 func (m HTMLFormatterModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -75,6 +80,7 @@ func (m *HTMLFormatterModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m HTMLFormatterModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")

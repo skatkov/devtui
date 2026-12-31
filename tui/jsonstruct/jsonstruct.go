@@ -12,6 +12,7 @@ import (
 	"github.com/skatkov/devtui/internal/editor"
 	structgen "github.com/skatkov/devtui/internal/structgen"
 	"github.com/skatkov/devtui/internal/ui"
+	"miren.dev/proof/constrain"
 )
 
 const Title = "JSON to Go Struct Converter"
@@ -29,6 +30,10 @@ func NewJsonStructModel(common *ui.CommonModel) JsonStructModel {
 }
 
 func (m JsonStructModel) Init() tea.Cmd {
+	constrain.NoPanic()
+	constrain.NoWrite()
+	constrain.Terminates()
+	constrain.Needs()
 	return m.BasePagerModel.Init()
 }
 
@@ -76,6 +81,7 @@ func (m *JsonStructModel) loadContent(content string, err error) tea.Cmd {
 }
 
 func (m JsonStructModel) View() tea.View {
+	constrain.Needs()
 	var b strings.Builder
 
 	fmt.Fprint(&b, m.Viewport.View()+"\n")
