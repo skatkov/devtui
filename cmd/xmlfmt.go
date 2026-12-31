@@ -57,10 +57,7 @@ Input can be a string argument or piped from stdin.`,
 			common := &ui.CommonModel{}
 
 			model := xml.NewXMLFormatterModel(common)
-			err = model.SetContent(string(data))
-			if err != nil {
-				return err
-			}
+			model.SetContent(string(data))
 			return runProgram(model)
 		}
 
