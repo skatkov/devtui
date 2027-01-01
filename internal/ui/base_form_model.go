@@ -12,20 +12,18 @@ import (
 
 // BaseFormModel provides shared lifecycle, key handling, and layout for huh-based TUI screens.
 type BaseFormModel struct {
-	Common      *CommonModel
-	Form        *huh.Form
-	Title       string
-	QuitOnInput bool
+	Common *CommonModel
+	Form   *huh.Form
+	Title  string
 }
 
 // NewBaseFormModel configures form with DevTUI's theme, accessibility env, and hidden inline help.
 func NewBaseFormModel(common *CommonModel, title string, form *huh.Form) BaseFormModel {
 	accessible, _ := strconv.ParseBool(os.Getenv("ACCESSIBLE"))
 	return BaseFormModel{
-		Common:      common,
-		Form:        form.WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithAccessible(accessible).WithShowHelp(false),
-		Title:       title,
-		QuitOnInput: true,
+		Common: common,
+		Form:   form.WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithAccessible(accessible).WithShowHelp(false),
+		Title:  title,
 	}
 }
 
@@ -47,10 +45,7 @@ func (m *BaseFormModel) UpdateForm(msg tea.Msg) (tea.Cmd, bool) {
 		case "ctrl+c":
 			return tea.Quit, true
 		case "q":
-			if m.QuitOnInput {
-				return tea.Quit, true
-			}
-			if _, typing := m.Form.GetFocusedField().(*huh.Input); !typing {
+			if !m.typingInInput() {
 				return tea.Quit, true
 			}
 		}
@@ -61,6 +56,16 @@ func (m *BaseFormModel) UpdateForm(msg tea.Msg) (tea.Cmd, bool) {
 		m.Form = f
 	}
 	return cmd, false
+}
+
+func (m BaseFormModel) typingInInput() bool {
+	switch m.Form.State {
+	case huh.StateNormal:
+		_, typing := m.Form.GetFocusedField().(*huh.Input)
+		return typing
+	default:
+		return false
+	}
 }
 
 // FormHeader renders the standard "DevTUI :: <Title>" header bar.
