@@ -67,6 +67,7 @@ func Convert(content string) (string, error) {
 }
 
 func parseHeaders(attributes []string) ([][]step, error) {
+	constrain.Ensures(func(res [][]step, err error) bool { return err != nil || len(res) == len(attributes) })
 	headers := make([][]step, len(attributes))
 	schema := map[string]any{}
 	for i, attribute := range attributes {
