@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/glamour/v2"
 	jsonrepair "github.com/RealAlexandreAI/json-repair"
-	"github.com/charmbracelet/glamour"
 	"github.com/client9/csstool"
 	"github.com/go-xmlfmt/xmlfmt"
 	"github.com/pelletier/go-toml/v2"
@@ -119,7 +119,7 @@ func XMLWithOptions(content, prefix, indent string, nested bool) string {
 
 // Markdown renders markdown for dark terminals, returning raw content on error.
 func Markdown(content string) string {
-	constrain.Needs(constrain.Clock, constrain.Env, constrain.Fs, constrain.Net, constrain.Proc)
+	constrain.Needs(constrain.Clock, constrain.Env, constrain.Fs, constrain.Net, constrain.Proc, constrain.Random)
 	constrain.Ensures(func(res string) bool { return len(content) > 0 || len(res) == 0 })
 	if content == "" {
 		return ""
