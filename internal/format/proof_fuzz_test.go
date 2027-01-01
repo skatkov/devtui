@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// FuzzProofMarkdown checks Markdown's Ensures, from format.go:121, on inputs that meet its Requires.
+// FuzzProofMarkdown checks Markdown's Ensures, from format.go:131, on inputs that meet its Requires.
 func FuzzProofMarkdown(proofF *testing.F) {
 	proofF.Add("")
 	proofF.Add("a")
@@ -22,7 +22,7 @@ func FuzzProofMarkdown(proofF *testing.F) {
 		{
 			res := proofR0
 			if !(len(content) > 0 || len(res) == 0) {
-				proofT.Errorf("Markdown(%v) = %v, which breaks the Ensures at %s: %s", content, proofR0, "format.go:123", "len(content) > 0 || len(res) == 0")
+				proofT.Errorf("Markdown(%v) = %v, which breaks the Ensures at %s: %s", content, proofR0, "format.go:133", "len(content) > 0 || len(res) == 0")
 			}
 		}
 	})
