@@ -5,6 +5,7 @@ import (
 
 	"github.com/client9/csstool"
 	"github.com/skatkov/devtui/internal/input"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 )
 
@@ -46,7 +47,7 @@ custom spacing. Input can be a string argument or piped from stdin.`,
 				return err
 			}
 
-			return runPagerTUI("css", string(data))
+			return runPagerTUI(root.CSSPager, string(data))
 		}
 
 		cssformat := csstool.NewCSSFormat(flagIndent, flagTab, nil)

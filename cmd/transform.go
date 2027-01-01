@@ -20,9 +20,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// runPagerTUI loads content into a registered SimplePager and starts the TUI.
-func runPagerTUI(pagerID, content string) error {
-	model := root.NewPager(pagerID, &ui.CommonModel{})
+// runPagerTUI loads content into a SimplePager and starts the TUI.
+func runPagerTUI(cfg ui.PagerConfig, content string) error {
+	model := ui.NewSimplePager(&ui.CommonModel{}, cfg)
 	if err := model.SetContent(content); err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ type transformSpec struct {
 	long              string
 	example           string
 	emptyFormat       string
-	tuiPager          string
+	tuiPager          *ui.PagerConfig
 	noTrailingNewline bool
 	transform         func(string) (string, error)
 }
@@ -65,7 +65,7 @@ func newTransformCmd(spec transformSpec) *cobra.Command {
 
 			inputStr := string(data)
 			if tuiFlag {
-				return runPagerTUI(spec.tuiPager, inputStr)
+				return runPagerTUI(*spec.tuiPager, inputStr)
 			}
 
 			result, err := spec.transform(inputStr)
@@ -81,7 +81,7 @@ func newTransformCmd(spec transformSpec) *cobra.Command {
 			return err
 		},
 	}
-	if spec.tuiPager != "" {
+	if spec.tuiPager != nil {
 		cmd.Flags().BoolVarP(&tuiFlag, "tui", "t", false, "Show output in TUI")
 	}
 	return cmd
@@ -218,7 +218,7 @@ results in an interactive terminal interface.`,
   # Chain with other commands
   curl -s https://api.example.com/config | devtui json2toml`,
 		emptyFormat: formatJSON,
-		tuiPager:    "json2toml",
+		tuiPager:    &root.JSONToTOMLPager,
 		transform:   converter.JSONToTOML,
 	},
 	{
@@ -359,7 +359,7 @@ in an interactive terminal interface.`,
 
   # Chain with other commands
   curl -s https://example.com/config.toml | devtui toml2json`,
-		tuiPager:  "toml2json",
+		tuiPager:  &root.TOMLToJSONPager,
 		transform: converter.TOMLToJSON,
 	},
 	{
@@ -407,7 +407,7 @@ in an interactive terminal interface.`,
 
   # Chain with other commands
   curl -s https://example.com/config.toml | devtui tomlfmt`,
-		tuiPager:  "toml",
+		tuiPager:  &root.TOMLPager,
 		transform: format.TOML,
 	},
 	{

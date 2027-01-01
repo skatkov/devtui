@@ -6,6 +6,7 @@ import (
 
 	"github.com/skatkov/devtui/internal/cmderror"
 	"github.com/skatkov/devtui/internal/input"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
@@ -60,7 +61,7 @@ or piped from stdin.`,
 		}
 
 		if gqlTUI {
-			return runPagerTUI("graphql-query", string(data))
+			return runPagerTUI(root.GraphQLPager, string(data))
 		}
 
 		// Parse the GraphQL query
