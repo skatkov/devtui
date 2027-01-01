@@ -39,26 +39,20 @@ func TestBaseFormModelKeysAndResize(t *testing.T) {
 		t.Fatalf("expected ReturnToListMsg for common, got %#v", cmd())
 	}
 
-	for _, key := range []tea.Key{
-		{Code: 'q', Text: "q"},
-		{Code: 'c', Mod: tea.ModCtrl},
-	} {
-		cmd, handled := m.UpdateForm(tea.KeyPressMsg(key))
-		if !handled || cmd == nil {
-			t.Fatalf("expected quit for %v", key)
-		}
-		if _, ok := cmd().(tea.QuitMsg); !ok {
-			t.Fatalf("expected QuitMsg for %v, got %T", key, cmd())
-		}
+	cmd, handled = m.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl}))
+	if !handled || cmd == nil {
+		t.Fatal("expected quit for ctrl+c")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatalf("expected QuitMsg for ctrl+c, got %T", cmd())
 	}
 }
 
-func TestBaseFormModelQuitOnInputFalse(t *testing.T) {
+func TestBaseFormModelQKeyHandling(t *testing.T) {
 	t.Parallel()
 
-	// Focused on huh.Input: 'q' is forwarded to the input instead of quitting.
+	// Focused on active huh.Input: 'q' is typed instead of quitting.
 	m, val := newTestFormModel()
-	m.QuitOnInput = false
 	_, handled := m.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
 	if handled {
 		t.Fatal("expected 'q' not to quit while typing into huh.Input")
@@ -67,14 +61,23 @@ func TestBaseFormModelQuitOnInputFalse(t *testing.T) {
 		t.Fatalf("expected input to receive 'q', got %q", *val)
 	}
 
+	// Completed form whose last field was huh.Input: 'q' quits.
+	m.Form.State = huh.StateCompleted
+	cmd, handled := m.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
+	if !handled || cmd == nil {
+		t.Fatal("expected 'q' to quit once form is completed")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatalf("expected QuitMsg on completed form, got %T", cmd())
+	}
+
 	// Focused on huh.Select: 'q' quits.
 	var choice string
 	common := &CommonModel{Width: 80, Height: 24, Styles: NewStyle()}
 	form := huh.NewForm(huh.NewGroup(huh.NewSelect[string]().Options(huh.NewOption("A", "a")).Value(&choice)))
 	sel := NewBaseFormModel(common, "Select", form)
-	sel.QuitOnInput = false
 	sel.Init()
-	cmd, handled := sel.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
+	cmd, handled = sel.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
 	if !handled || cmd == nil {
 		t.Fatal("expected 'q' to quit on select field")
 	}

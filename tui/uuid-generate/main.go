@@ -50,7 +50,6 @@ func NewUUIDGenerateModel(common *ui.CommonModel) *UUIDGenerate {
 		).WithHideFunc(func() bool { return m.hideNamespace() }),
 	)
 	m.BaseFormModel = ui.NewBaseFormModel(common, Title, form)
-	m.QuitOnInput = false
 	m.Form.SubmitCmd = func() tea.Msg { return submittedMsg{} }
 
 	return m
