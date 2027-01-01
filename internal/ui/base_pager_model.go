@@ -223,13 +223,14 @@ func (m *BasePagerModel) StatusBarView() string {
 
 // PagerKeys builds the standard copy/edit/paste/extra/quit key bindings for a pager screen.
 func PagerKeys(copyDesc, editDesc, pasteDesc string, extra ...KeyBinding) []KeyBinding {
-	keys := []KeyBinding{
-		{Key: "c", Description: copyDesc},
-		{Key: "e", Description: editDesc},
-		{Key: "v", Description: pasteDesc},
-	}
-	keys = append(keys, extra...)
-	return append(keys, KeyBinding{Key: "q/ctrl+c", Description: "quit"})
+	constrain.Ensures(func(keys []KeyBinding) bool { return len(keys) == len(extra)+4 })
+	keys := make([]KeyBinding, len(extra)+4)
+	keys[0] = KeyBinding{Key: "c", Description: copyDesc}
+	keys[1] = KeyBinding{Key: "e", Description: editDesc}
+	keys[2] = KeyBinding{Key: "v", Description: pasteDesc}
+	copy(keys[3:], extra)
+	keys[len(extra)+3] = KeyBinding{Key: "q/ctrl+c", Description: "quit"}
+	return keys
 }
 
 // FormatKeyBindings formats key bindings into the right-hand help column.

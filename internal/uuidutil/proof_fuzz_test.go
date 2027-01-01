@@ -16,6 +16,8 @@ func FuzzProofDecode(proofF *testing.F) {
 	proofF.Add([]byte("aaaaa"))
 	proofF.Add([]byte("aaaaaa"))
 	proofF.Add([]byte("aaaaaaa"))
+	proofF.Add([]byte("aaaaaaaa"))
+	proofF.Add([]byte("aaaaaaaaa"))
 	proofF.Fuzz(func(proofT *testing.T, proofA0 []byte) {
 		var id uuid.UUID
 		copy(id[:], proofA0)
@@ -27,8 +29,46 @@ func FuzzProofDecode(proofF *testing.F) {
 		proofR0 := Decode(id)
 		{
 			fields := proofR0
-			if !(len(fields) == 0 || 5 <= len(fields)) {
-				proofT.Errorf("Decode(%v) = %v, which breaks the Ensures at %s: %s", id, proofR0, "uuidutil.go:26", "len(fields) == 0 || 5 <= len(fields)")
+			if !(len(fields) == 0 || len(fields) == 5 || len(fields) == 7) {
+				proofT.Errorf("Decode(%v) = %v, which breaks the Ensures at %s: %s", id, proofR0, "uuidutil.go:26", "len(fields) == 0 || len(fields) == 5 || len(fields) == 7")
+			}
+		}
+	})
+}
+
+// FuzzProofGenerate checks Generate's Ensures, from uuidutil.go:72, on inputs that meet its Requires.
+func FuzzProofGenerate(proofF *testing.F) {
+	proofF.Add(int(-1), "")
+	proofF.Add(int(-1), "a")
+	proofF.Add(int(0), "")
+	proofF.Add(int(0), "a")
+	proofF.Add(int(1), "a")
+	proofF.Add(int(1), "aa")
+	proofF.Add(int(2), "aa")
+	proofF.Add(int(2), "aaa")
+	proofF.Add(int(6), "aaaaaa")
+	proofF.Add(int(6), "aaaaaaa")
+	proofF.Add(int(7), "aaaaaaa")
+	proofF.Add(int(7), "aaaaaaaa")
+	proofF.Add(int(8), "aaaaaaaa")
+	proofF.Add(int(8), "aaaaaaaaa")
+	proofF.Add(int(-9223372036854775808), "")
+	proofF.Add(int(-9223372036854775807), "")
+	proofF.Add(int(9223372036854775806), "")
+	proofF.Add(int(9223372036854775807), "")
+	proofF.Fuzz(func(proofT *testing.T, proofA0 int, proofA1 string) {
+		version := proofA0
+		namespace := proofA1
+		defer func() {
+			if r := recover(); r != nil {
+				proofT.Skip("panicked, which the contract allows:", r)
+			}
+		}()
+		proofR0, proofR1 := Generate(version, namespace)
+		{
+			err := proofR1
+			if !((1 <= version && version <= 7) || err != nil) {
+				proofT.Errorf("Generate(%v, %v) = %v, %v, which breaks the Ensures at %s: %s", version, namespace, proofR0, proofR1, "uuidutil.go:74", "(1 <= version && version <= 7) || err != nil")
 			}
 		}
 	})

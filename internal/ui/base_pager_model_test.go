@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -400,6 +401,16 @@ func TestHandlePagerInputDefaultStatusesAndKeyBindings(t *testing.T) {
 	}
 
 	keys := PagerKeys("copy text", "edit text", "paste text", KeyBinding{Key: "a", Description: "align"})
+	wantKeys := []KeyBinding{
+		{Key: "c", Description: "copy text"},
+		{Key: "e", Description: "edit text"},
+		{Key: "v", Description: "paste text"},
+		{Key: "a", Description: "align"},
+		{Key: "q/ctrl+c", Description: "quit"},
+	}
+	if !reflect.DeepEqual(keys, wantKeys) {
+		t.Fatalf("PagerKeys() = %+v, want %+v", keys, wantKeys)
+	}
 	help := m.FormatKeyBindings(keys)
 	for _, want := range []string{"c              copy text", "a              align", "q/ctrl+c       quit"} {
 		if !strings.Contains(help, want) {
