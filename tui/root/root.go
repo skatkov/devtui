@@ -14,15 +14,7 @@ type RootModel struct {
 // RootScreen creates the root model using the default renderer.
 // This is used for local terminal execution.
 func RootScreen() RootModel {
-	common := ui.CommonModel{}
-	common.Styles = ui.NewStyle()
-
-	listModel := newListModel(&common)
-	return RootModel{
-		common:      &common,
-		currentView: listModel,
-		listModel:   listModel,
-	}
+	return RootScreenWithSize(0, 0)
 }
 
 // RootScreenWithSize creates the root model with an initial window size.
@@ -39,11 +31,6 @@ func RootScreenWithSize(width, height int) RootModel {
 		currentView: listModel,
 		listModel:   listModel,
 	}
-}
-
-// RootScreenWithRenderer preserves backward compatibility with old call sites.
-func RootScreenWithRenderer(_ any, width, height int) RootModel {
-	return RootScreenWithSize(width, height)
 }
 
 func (m RootModel) Init() tea.Cmd {
