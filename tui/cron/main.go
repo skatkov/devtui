@@ -79,14 +79,19 @@ func validateCronExpression(str string) error {
 // normalizeCron checks the format of an expression and replaces the names of months and days by numbers.
 func normalizeCron(expression string) (string, error) {
 	fields := strings.Fields(expression)
-	if len(fields) < 5 || len(fields) > 7 {
-		return "", errCronFormat
-	}
 
-	// The last of six fields is the year if it ends in four digits. Otherwise, the first one is for seconds.
-	month := 3
-	if len(fields) == 7 || len(fields) == 6 && !cronYear.MatchString(fields[5]) {
-		month = 4
+	month := 4
+	switch len(fields) {
+	case 5:
+		month = 3
+	case 6:
+		// The last field is the year if it ends in four digits. Otherwise, the first one is for seconds.
+		if cronYear.MatchString(fields[5]) {
+			month = 3
+		}
+	case 7:
+	default:
+		return "", errCronFormat
 	}
 	day := month + 1
 
