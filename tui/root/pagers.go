@@ -14,20 +14,27 @@ import (
 	"github.com/skatkov/devtui/internal/yamlfmt"
 )
 
+const (
+	langJSON = "json"
+	langYAML = "yaml"
+	langTOML = "toml"
+	langHTML = "html"
+	langXML  = "xml"
+	langCSS  = "css"
+)
+
 func infallible(fn func(string) string) func(string) (string, error) {
 	return func(s string) (string, error) { return fn(s), nil }
 }
 
 func pagerKeys(copyDesc, editDesc, pasteDesc string, extra ...ui.KeyBinding) []ui.KeyBinding {
-	keys := make([]ui.KeyBinding, 0, 4+len(extra))
-	keys = append(keys,
-		ui.KeyBinding{Key: "c", Description: copyDesc},
-		ui.KeyBinding{Key: "e", Description: editDesc},
-		ui.KeyBinding{Key: "v", Description: pasteDesc},
-	)
+	keys := []ui.KeyBinding{
+		{Key: "c", Description: copyDesc},
+		{Key: "e", Description: editDesc},
+		{Key: "v", Description: pasteDesc},
+	}
 	keys = append(keys, extra...)
-	keys = append(keys, ui.KeyBinding{Key: "q/ctrl+c", Description: "quit"})
-	return keys
+	return append(keys, ui.KeyBinding{Key: "q/ctrl+c", Description: "quit"})
 }
 
 var simplePagers = map[string]ui.PagerConfig{
@@ -39,19 +46,19 @@ var simplePagers = map[string]ui.PagerConfig{
 		Keys:        pagerKeys("copy text", "edit base64", "paste base64 to decode"),
 		Transform:   base64.DecodeToString,
 	},
-	"json": {
+	langJSON: {
 		Title:       "JSON Formatter",
-		Ext:         "json",
-		Lexer:       "json",
+		Ext:         langJSON,
+		Lexer:       langJSON,
 		PasteStatus: "Pasted. Press 'c' to copy",
 		EditStatus:  "Pasted. Press 'c' to copy",
 		Keys:        pagerKeys("copy formatted JSON", "edit unformatted JSON", "paste unformatted JSON"),
 		Transform:   infallible(format.JSON),
 	},
-	"yaml": {
+	langYAML: {
 		Title:     "YAML Formatter",
-		Ext:       "yaml",
-		Lexer:     "yaml",
+		Ext:       langYAML,
+		Lexer:     langYAML,
 		Keys:      pagerKeys("copy formatted YAML", "edit unformatted YAML", "paste unformatted YAML"),
 		Transform: yamlfmt.Format,
 	},
@@ -65,14 +72,14 @@ var simplePagers = map[string]ui.PagerConfig{
 	},
 	"jsonstruct": {
 		Title:     "JSON to Go Struct Converter",
-		Ext:       "json",
+		Ext:       langJSON,
 		Lexer:     "go",
 		Keys:      pagerKeys("copy Go struct", "edit JSON", "paste JSON to convert"),
 		Transform: func(s string) (string, error) { return structgen.JSONToGoStruct(strings.NewReader(s)) },
 	},
 	"yamlstruct": {
 		Title:     "YAML to Go Struct Converter",
-		Ext:       "yaml",
+		Ext:       langYAML,
 		Lexer:     "go",
 		Keys:      pagerKeys("copy Go struct", "edit YAML", "paste YAML to convert"),
 		Transform: func(s string) (string, error) { return structgen.YAMLToGoStruct(strings.NewReader(s)) },
@@ -80,20 +87,20 @@ var simplePagers = map[string]ui.PagerConfig{
 	"csv2json": {
 		Title:     "CSV to JSON Converter",
 		Ext:       "csv",
-		Lexer:     "json",
+		Lexer:     langJSON,
 		Keys:      pagerKeys("copy JSON", "edit CSV", "paste CSV to convert"),
 		Transform: csv2json.Convert,
 	},
 	"toml2json": {
 		Title:     "TOML to JSON Converter",
-		Ext:       "toml",
-		Lexer:     "json",
+		Ext:       langTOML,
+		Lexer:     langJSON,
 		Keys:      pagerKeys("copy JSON", "edit TOML", "paste TOML to convert"),
 		Transform: converter.TOMLToJSON,
 	},
 	"json2toml": {
 		Title: "JSON to TOML Converter",
-		Ext:   "json",
+		Ext:   langJSON,
 		Lexer: "TOML",
 		Keys:  pagerKeys("copy TOML", "edit JSON", "paste JSON to convert"),
 		Transform: func(s string) (string, error) {
@@ -104,31 +111,31 @@ var simplePagers = map[string]ui.PagerConfig{
 			return out, nil
 		},
 	},
-	"toml": {
+	langTOML: {
 		Title:     "TOML Formatter",
-		Ext:       "toml",
+		Ext:       langTOML,
 		Lexer:     "TOML",
 		Keys:      pagerKeys("copy formatted TOML", "edit TOML", "paste TOML to format"),
 		Transform: format.TOML,
 	},
-	"html": {
+	langHTML: {
 		Title:     "HTML Formatter",
-		Ext:       "html",
-		Lexer:     "html",
+		Ext:       langHTML,
+		Lexer:     langHTML,
 		Keys:      pagerKeys("copy formatted HTML", "edit HTML", "paste HTML to format"),
 		Transform: infallible(format.HTML),
 	},
-	"xml": {
+	langXML: {
 		Title:     "XML Formatter",
-		Ext:       "xml",
-		Lexer:     "xml",
+		Ext:       langXML,
+		Lexer:     langXML,
 		Keys:      pagerKeys("copy formatted XML", "edit XML", "paste XML to format"),
 		Transform: infallible(func(s string) string { return xmlfmt.FormatXML(s, "\t", "  ") }),
 	},
-	"css": {
+	langCSS: {
 		Title:       "CSS Formatter",
-		Ext:         "css",
-		Lexer:       "css",
+		Ext:         langCSS,
+		Lexer:       langCSS,
 		MouseMotion: true,
 		Keys:        pagerKeys("copy formatted CSS", "edit CSS", "paste CSS to format"),
 		Transform:   format.CSS,
@@ -143,8 +150,8 @@ var simplePagers = map[string]ui.PagerConfig{
 	},
 	"jsonrepair": {
 		Title:       "JSON Repair",
-		Ext:         "json",
-		Lexer:       "json",
+		Ext:         langJSON,
+		Lexer:       langJSON,
 		PasteStatus: "Repaired. Press 'c' to copy result.",
 		EditStatus:  "Repaired. Press 'c' to copy result.",
 		Keys:        pagerKeys("copy repaired JSON", "edit broken JSON", "paste broken JSON to repair"),
