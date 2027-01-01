@@ -79,12 +79,19 @@ proof: ## Run Proof static verification, trust report, generated fuzz drift chec
 	@goroot="$$(go env GOROOT)"; \
 	gobin="$$(go env GOBIN)"; \
 	gopath="$$(go env GOPATH)"; \
+	proofver="$$(go list -m -f '{{.Version}}' miren.dev/proof)"; \
 	export GOROOT="$$goroot" PATH="$$goroot/bin:$${gobin:-$$gopath/bin}:$$PATH"; \
 	for tool in proofvet proofreport proofgen; do \
-		command -v $$tool >/dev/null 2>&1 || { \
-			echo "Error: $$tool not found. Install pinned tools with: go install \"miren.dev/proof/cmd/...@$$(go list -m -f '{{.Version}}' miren.dev/proof)\""; \
+		toolpath="$$(command -v $$tool 2>/dev/null || true)"; \
+		if [ -z "$$toolpath" ]; then \
+			echo "Error: $$tool not found. Install pinned tools with: go install \"miren.dev/proof/cmd/...@$$proofver\""; \
 			exit 1; \
-		}; \
+		fi; \
+		installed="$$(go version -m "$$toolpath" | awk '$$1 == "mod" && $$2 == "miren.dev/proof" { print $$3 }')"; \
+		if [ "$$installed" != "$$proofver" ]; then \
+			echo "Error: $$tool is $${installed:-unknown}, want $$proofver. Reinstall pinned tools with: go install \"miren.dev/proof/cmd/...@$$proofver\""; \
+			exit 1; \
+		fi; \
 	done; \
 	echo "Running proofvet..."; \
 	go vet -vettool="$$(command -v proofvet)" -checked="$$(go list -m)/..." ./...; \
