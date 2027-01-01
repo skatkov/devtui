@@ -4,7 +4,12 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs(constrain.Clock)
+}
 
 // Update sends msg to model and drains immediate follow-up commands.
 func Update(model tea.Model, msg tea.Msg) tea.Model {
