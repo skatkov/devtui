@@ -43,13 +43,13 @@ func (m RootModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.listModel.common = msg.Common
 		m.listModel.list.SetSize(msg.Common.Width, msg.Common.Height)
 
-		m.listModel.RefreshOrder()
+		refreshCmd := m.listModel.RefreshOrder()
 
 		// Restore previously selected last
 		m.listModel.list.Select(msg.Common.LastSelectedItem)
 
 		m.currentView = m.listModel
-		return m, m.listModel.Init()
+		return m, tea.Batch(m.listModel.Init(), refreshCmd)
 	// Window size is received when starting up and on every resize
 	case tea.WindowSizeMsg:
 		m.common.Width = msg.Width
