@@ -8,7 +8,7 @@ import (
 func TestJSONToGoStruct(t *testing.T) {
 	t.Parallel()
 
-	got, err := JSONToGoStruct(strings.NewReader(`{"name":"x","age":1,"key with spaces":true}`))
+	got, err := JSONToGoStruct(`{"name":"x","age":1,"key with spaces":true}`)
 	if err != nil {
 		t.Fatalf("JSONToGoStruct returned error: %v", err)
 	}
@@ -28,7 +28,7 @@ func TestJSONToGoStruct(t *testing.T) {
 func TestYAMLToGoStruct(t *testing.T) {
 	t.Parallel()
 
-	got, err := YAMLToGoStruct(strings.NewReader("name: x\nage: 1\n"))
+	got, err := YAMLToGoStruct("name: x\nage: 1\n")
 	if err != nil {
 		t.Fatalf("YAMLToGoStruct returned error: %v", err)
 	}
@@ -42,7 +42,7 @@ func TestYAMLToGoStruct(t *testing.T) {
 func TestJSONToGoStructInvalidInputReturnsError(t *testing.T) {
 	t.Parallel()
 
-	if _, err := JSONToGoStruct(strings.NewReader(`{`)); err == nil {
+	if _, err := JSONToGoStruct(`{`); err == nil {
 		t.Fatal("expected error for invalid JSON")
 	}
 }
@@ -50,7 +50,7 @@ func TestJSONToGoStructInvalidInputReturnsError(t *testing.T) {
 func TestYAMLToGoStructInvalidInputReturnsError(t *testing.T) {
 	t.Parallel()
 
-	if _, err := YAMLToGoStruct(strings.NewReader("a: [")); err == nil {
+	if _, err := YAMLToGoStruct("a: ["); err == nil {
 		t.Fatal("expected error for invalid YAML")
 	}
 }
