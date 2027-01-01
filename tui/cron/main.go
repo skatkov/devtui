@@ -18,19 +18,18 @@ import (
 
 const Title = "Cron Job Parser"
 
-// cronField matches one field of a cron expression: one entry or a comma-separated list of them.
-// Names of months and days are replaced by numbers before the match.
+// cronField matches one field of a cron expression: a comma-separated list of numbers/ranges,
+// or a single entry (step, range, wildcard, L, or #).
+// Names of months and days are uppercased and replaced by numbers before the match.
 //
 // @see https://gist.github.com/Aterfax/401875eb3d45c9c114bbef69364dd045
 // @see https://regexr.com/4jp54
-var cronField = regexp.MustCompile(`(?i)^` + cronEntry + `(,` + cronEntry + `)*$`)
-
-const cronEntry = `(\d+(\/|-|#)\d+(\/\d+)?|\d+L?|\*(\/\d+)?|L(-\d+)?|\?)`
+var cronField = regexp.MustCompile(`^(\d+(-\d+)?(,\d+(-\d+)?)+|\d+(\/|-|#)\d+(\/\d+)?|\d+L?|\*(\/\d+)?|L(-\d+)?|\?)$`)
 
 var (
 	cronYear  = regexp.MustCompile(`\d{4}$`)
-	cronMonth = regexp.MustCompile(`(?i)\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b`)
-	cronDay   = regexp.MustCompile(`(?i)\b(SUN|MON|TUE|WED|THU|FRI|SAT)(L?)\b`)
+	cronMonth = regexp.MustCompile(`\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b`)
+	cronDay   = regexp.MustCompile(`\b(SUN|MON|TUE|WED|THU|FRI|SAT)(L?)\b`)
 )
 
 var (
@@ -78,7 +77,7 @@ func validateCronExpression(str string) error {
 
 // normalizeCron checks the format of an expression and replaces the names of months and days by numbers.
 func normalizeCron(expression string) (string, error) {
-	fields := strings.Fields(expression)
+	fields := strings.Fields(strings.ToUpper(expression))
 
 	month := 4
 	switch len(fields) {
@@ -96,10 +95,10 @@ func normalizeCron(expression string) (string, error) {
 	day := month + 1
 
 	fields[month] = cronMonth.ReplaceAllStringFunc(fields[month], func(name string) string {
-		return strconv.Itoa(slices.Index(months, strings.ToUpper(name)))
+		return strconv.Itoa(slices.Index(months, name))
 	})
 	fields[day] = cronDay.ReplaceAllStringFunc(fields[day], func(name string) string {
-		return strconv.Itoa(slices.Index(days, strings.ToUpper(name[:3]))) + name[3:]
+		return strconv.Itoa(slices.Index(days, name[:3])) + name[3:]
 	})
 
 	for _, field := range fields {
