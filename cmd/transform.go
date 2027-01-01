@@ -29,13 +29,18 @@ func runPagerTUI(pagerID, content string) error {
 	return runProgram(model)
 }
 
+const (
+	formatJSON = "JSON"
+	formatYAML = "YAML"
+)
+
 type transformSpec struct {
 	name              string
 	use               string
 	short             string
 	long              string
 	example           string
-	emptyError        string
+	emptyFormat       string
 	tuiPager          string
 	noTrailingNewline bool
 	transform         func(string) (string, error)
@@ -54,8 +59,8 @@ func newTransformCmd(spec transformSpec) *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("error reading from stdin: %w", err)
 			}
-			if spec.emptyError != "" && len(data) == 0 {
-				return errors.New(spec.emptyError)
+			if spec.emptyFormat != "" && len(data) == 0 {
+				return errors.New("no input provided. Pipe " + spec.emptyFormat + " input to this command")
 			}
 
 			inputStr := string(data)
@@ -166,8 +171,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Output to file
   devtui csv2json < input.csv > output.json`,
-		emptyError: "no input provided. pipe CSV input to this command",
-		transform:  csv2json.Convert,
+		emptyFormat: "CSV",
+		transform:   csv2json.Convert,
 	},
 	{
 		name:  "htmlfmt",
@@ -184,8 +189,8 @@ Input can be a string argument, piped from stdin, or read from a file.`,
 
   # Output to file
   devtui htmlfmt < input.html > formatted.html`,
-		emptyError: "no input provided. pipe HTML input to this command",
-		transform:  func(s string) (string, error) { return format.HTML(s), nil },
+		emptyFormat: "HTML",
+		transform:   func(s string) (string, error) { return format.HTML(s), nil },
 	},
 	{
 		name:  "json2toml",
@@ -212,9 +217,9 @@ results in an interactive terminal interface.`,
 
   # Chain with other commands
   curl -s https://api.example.com/config | devtui json2toml`,
-		emptyError: "no input provided. Pipe JSON input to this command",
-		tuiPager:   "json2toml",
-		transform:  converter.JSONToTOML,
+		emptyFormat: formatJSON,
+		tuiPager:    "json2toml",
+		transform:   converter.JSONToTOML,
 	},
 	{
 		name:  "json2xml",
@@ -234,8 +239,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/data.json | devtui json2xml`,
-		emptyError: "no input provided. Pipe JSON input to this command",
-		transform:  converter.JSONToXML,
+		emptyFormat: formatJSON,
+		transform:   converter.JSONToXML,
 	},
 	{
 		name:  "json2yaml",
@@ -255,8 +260,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/config | devtui json2yaml`,
-		emptyError: "no input provided. Pipe JSON input to this command",
-		transform:  converter.JSONToYAML,
+		emptyFormat: formatJSON,
+		transform:   converter.JSONToYAML,
 	},
 	{
 		name:  "jsonfmt",
@@ -309,8 +314,8 @@ This tool can fix various JSON issues including:
 	# Chain with other commands
 	cat llm-output.txt | devtui jsonrepair | devtui jsonfmt
 	`,
-		emptyError: "no input provided. Pipe JSON input to this command",
-		transform:  format.RepairJSON,
+		emptyFormat: formatJSON,
+		transform:   format.RepairJSON,
 	},
 	{
 		name:  "jsonstruct",
@@ -327,8 +332,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Output to file
   devtui jsonstruct < input.json > struct.go`,
-		emptyError: "no input provided. pipe JSON input to this command",
-		transform:  func(s string) (string, error) { return structgen.JSONToGoStruct(strings.NewReader(s)) },
+		emptyFormat: formatJSON,
+		transform:   func(s string) (string, error) { return structgen.JSONToGoStruct(strings.NewReader(s)) },
 	},
 	{
 		name:  "toml2json",
@@ -375,8 +380,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/config.toml | devtui toml2yaml`,
-		emptyError: "no input provided. Pipe TOML input to this command",
-		transform:  converter.TOMLToYAML,
+		emptyFormat: "TOML",
+		transform:   converter.TOMLToYAML,
 	},
 	{
 		name:  "tomlfmt",
@@ -423,8 +428,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/data.xml | devtui xml2json`,
-		emptyError: "no input provided. Pipe XML input to this command",
-		transform:  converter.XMLToJSON,
+		emptyFormat: "XML",
+		transform:   converter.XMLToJSON,
 	},
 	{
 		name:  "yaml2json",
@@ -444,8 +449,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/config.yaml | devtui yaml2json`,
-		emptyError: "no input provided. Pipe YAML input to this command",
-		transform:  converter.YAMLToJSON,
+		emptyFormat: formatYAML,
+		transform:   converter.YAMLToJSON,
 	},
 	{
 		name:  "yaml2toml",
@@ -465,8 +470,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Chain with other commands
   curl -s https://api.example.com/config.yaml | devtui yaml2toml`,
-		emptyError: "no input provided. Pipe YAML input to this command",
-		transform:  converter.YAMLToTOML,
+		emptyFormat: formatYAML,
+		transform:   converter.YAMLToTOML,
 	},
 	{
 		name:  "yamlfmt",
@@ -483,8 +488,8 @@ Input can be a string argument, piped from stdin, or read from a file.`,
 
   # Output to file
   devtui yamlfmt < input.yaml > formatted.yaml`,
-		emptyError: "no input provided. pipe YAML input to this command",
-		transform:  yamlfmt.Format,
+		emptyFormat: formatYAML,
+		transform:   yamlfmt.Format,
 	},
 	{
 		name:  "yamlstruct",
@@ -501,8 +506,8 @@ Input can be a string argument or piped from stdin.`,
 
   # Output to file
   devtui yamlstruct < input.yaml > struct.go`,
-		emptyError: "no input provided. pipe YAML input to this command",
-		transform:  func(s string) (string, error) { return structgen.YAMLToGoStruct(strings.NewReader(s)) },
+		emptyFormat: formatYAML,
+		transform:   func(s string) (string, error) { return structgen.YAMLToGoStruct(strings.NewReader(s)) },
 	},
 }
 
