@@ -23,7 +23,7 @@ type Field struct {
 
 // Decode extracts human-readable fields from a UUID.
 func Decode(id uuid.UUID) []Field {
-	constrain.Ensures(func(fields []Field) bool { return len(fields) == 0 || 5 <= len(fields) })
+	constrain.Ensures(func(fields []Field) bool { return len(fields) == 0 || len(fields) == 5 || len(fields) == 7 })
 	if id == uuid.Nil {
 		return nil
 	}
@@ -46,16 +46,14 @@ func Decode(id uuid.UUID) []Field {
 		node := id.NodeID()
 		clockSeq := id.ClockSequence()
 
-		fields = append(fields,
+		return append(fields,
 			Field{Name: "Contents - Time", Value: timeStamp.UTC().Format("2006-01-02 15:04:05.999999999 UTC")},
 			Field{Name: "Contents - Clock", Value: strconv.Itoa(clockSeq)},
 			Field{Name: "Contents - Node", Value: colonHex("% x", node)},
 		)
 	default:
-		fields = append(fields, Field{Name: "Contents", Value: colonHex("% X", id[:])})
+		return append(fields, Field{Name: "Contents", Value: colonHex("% X", id[:])})
 	}
-
-	return fields
 }
 
 // FieldsToRows converts decoded fields into table rows.
@@ -73,6 +71,7 @@ func FieldsToRows(fields []Field) [][]string {
 // Generate creates a UUID for the requested version.
 func Generate(version int, namespace string) (uuid.UUID, error) {
 	constrain.Needs(constrain.Clock, constrain.Random, constrain.Net, constrain.Proc)
+	constrain.Ensures(func(_ uuid.UUID, err error) bool { return (1 <= version && version <= 7) || err != nil })
 	switch version {
 	case 1:
 		return uuid.NewUUID()
