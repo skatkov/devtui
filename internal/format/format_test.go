@@ -70,6 +70,14 @@ func TestGraphQL(t *testing.T) {
 	}
 }
 
+func TestHTML(t *testing.T) {
+	t.Parallel()
+
+	if got := HTML("<div><p>hi</p></div>"); got != "<div>\n  <p>\n    hi\n  </p>\n</div>" {
+		t.Fatalf("HTML() = %q", got)
+	}
+}
+
 func TestMarkdown(t *testing.T) {
 	t.Parallel()
 

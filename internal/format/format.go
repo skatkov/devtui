@@ -13,6 +13,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
 	"github.com/vektah/gqlparser/v2/parser"
+	"github.com/yosssi/gohtml"
 )
 
 // JSON indents JSON with 2 spaces; invalid input is returned unchanged.
@@ -68,6 +69,11 @@ func GraphQL(content string) (string, error) {
 	var buf bytes.Buffer
 	formatter.NewFormatter(&buf).FormatQueryDocument(query)
 	return buf.String(), nil
+}
+
+// HTML formats HTML content with consistent indentation.
+func HTML(content string) string {
+	return gohtml.Format(content)
 }
 
 // Markdown renders markdown for dark terminals, returning raw content on error.

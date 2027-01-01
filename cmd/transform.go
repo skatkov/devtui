@@ -12,7 +12,6 @@ import (
 	"github.com/skatkov/devtui/internal/csv2json"
 	"github.com/skatkov/devtui/internal/csv2md"
 	"github.com/skatkov/devtui/internal/format"
-	"github.com/skatkov/devtui/internal/htmlfmt"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/internal/structgen"
 	"github.com/skatkov/devtui/internal/ui"
@@ -157,7 +156,7 @@ Input can be a string argument, piped from stdin, or read from a file.`,
   # Output to file
   devtui htmlfmt < input.html > formatted.html`,
 		emptyError: "no input provided. pipe HTML input to this command",
-		transform:  func(s string) (string, error) { return htmlfmt.Format(s), nil },
+		transform:  func(s string) (string, error) { return format.HTML(s), nil },
 	},
 	{
 		name:  "json2toml",

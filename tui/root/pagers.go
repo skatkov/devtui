@@ -9,7 +9,6 @@ import (
 	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/csv2json"
 	"github.com/skatkov/devtui/internal/format"
-	"github.com/skatkov/devtui/internal/htmlfmt"
 	"github.com/skatkov/devtui/internal/structgen"
 	"github.com/skatkov/devtui/internal/ui"
 	"github.com/skatkov/devtui/internal/yamlfmt"
@@ -117,7 +116,7 @@ var simplePagers = map[string]ui.PagerConfig{
 		Ext:       "html",
 		Lexer:     "html",
 		Keys:      pagerKeys("copy formatted HTML", "edit HTML", "paste HTML to format"),
-		Transform: infallible(htmlfmt.Format),
+		Transform: infallible(format.HTML),
 	},
 	"xml": {
 		Title:     "XML Formatter",
