@@ -32,6 +32,7 @@ require (
 	github.com/twpayne/go-jsonstruct/v3 v3.4.0
 	github.com/vektah/gqlparser/v2 v2.5.67
 	github.com/yosssi/gohtml v0.0.0-20201013000340-ee4748c638f4
+	golang.org/x/net v0.65.0
 	gopkg.in/yaml.v3 v3.0.1
 	miren.dev/proof v1.2.0
 	mvdan.cc/xurls/v2 v2.7.0
@@ -86,7 +87,6 @@ require (
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/image v0.45.0 // indirect
-	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect

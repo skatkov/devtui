@@ -107,8 +107,24 @@ func TestXML(t *testing.T) {
 func TestHTML(t *testing.T) {
 	t.Parallel()
 
-	if got := HTML("<div><p>hi</p></div>"); got != "<div>\n  <p>\n    hi\n  </p>\n</div>" {
-		t.Fatalf("HTML() = %q", got)
+	const script = "<script>\n  if (x < 2) {\n      x = 42\n  }\n</script>"
+	const module = "<SCRIPT type=\"module\">\n\tif (ok) {\n\t\trun()\n\t}\n  </SCRIPT>"
+	for _, tt := range []struct {
+		name, input, want string
+	}{
+		{"ordinary_html", "<div><p>hi</p></div>", "<div>\n  <p>\n    hi\n  </p>\n</div>"},
+		{"script", script, script},
+		{"nested_script", "<section>" + module + "<p>hi</p></section>", "<section>\n  " + module + "\n  <p>\n    hi\n  </p>\n</section>"},
+		{"pre", "<pre>  a\n    b</pre>", "<pre>  a\n    b</pre>"},
+		{"textarea", "<textarea>  a\n    b</textarea>", "<textarea>  a\n    b</textarea>"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := HTML(tt.input); got != tt.want {
+				t.Fatalf("HTML() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

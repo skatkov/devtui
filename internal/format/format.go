@@ -15,6 +15,7 @@ import (
 	"github.com/vektah/gqlparser/v2/formatter"
 	"github.com/vektah/gqlparser/v2/parser"
 	"github.com/yosssi/gohtml"
+	"golang.org/x/net/html"
 	"miren.dev/proof/constrain"
 )
 
@@ -102,7 +103,16 @@ func GraphQLWithOptions(content, indent string, withComments bool) (string, erro
 	return buf.String(), nil
 }
 
-// HTML formats HTML content with consistent indentation.
+// gohtml shares this hook across calls. Configure it once so the CLI and
+// TUI preserve script indentation alongside the default preformatted tags.
+func init() {
+	isPreformatted := gohtml.IsPreformatted
+	gohtml.IsPreformatted = func(token html.Token) bool {
+		return token.Data == "script" || isPreformatted(token)
+	}
+}
+
+// HTML formats HTML while preserving indentation inside scripts.
 func HTML(content string) string {
 	return gohtml.Format(content)
 }
