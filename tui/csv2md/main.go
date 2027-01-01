@@ -72,8 +72,7 @@ func (m *CSV2MDModel) SetContent(content string) error {
 	if err != nil {
 		return err
 	}
-	m.FormattedContent = formatted
-	m.Viewport.SetContent(formatted)
+	m.SetHighlightedContent(formatted, "markdown-table")
 	return nil
 }
 
