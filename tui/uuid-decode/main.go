@@ -2,8 +2,6 @@ package uuiddecode
 
 import (
 	"charm.land/huh/v2"
-	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/google/uuid"
 	"github.com/skatkov/devtui/internal/ui"
 	"github.com/skatkov/devtui/internal/uuidutil"
@@ -40,12 +38,7 @@ func (m *UUIDDecode) View() tea.View {
 	case huh.StateCompleted:
 		result, _ := uuid.Parse(m.uuid)
 		fields := uuidutil.Decode(result)
-		tableOutput := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Rows(uuidutil.FieldsToRows(fields)...)
-
-		return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
+		return m.RenderFormResult(ui.ResultTable(uuidutil.FieldsToRows(fields)))
 	default:
 		return m.RenderFormView()
 	}

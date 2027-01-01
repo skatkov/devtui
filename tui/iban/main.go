@@ -6,7 +6,6 @@ import (
 
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/jacoelho/banking/iban"
 	"github.com/skatkov/devtui/internal/ui"
 
@@ -181,13 +180,8 @@ func (m *IBANGenerate) View() tea.View {
 			rows = append(rows, []string{"IBAN (Formatted)", m.formattedIBAN})
 		}
 
-		tableOutput := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Rows(rows...)
-
-		results := lipgloss.NewStyle().Margin(1, 0).Render(tableOutput.String())
-		return ui.AltScreenView(m.Common.Styles.Base.Render(m.FormHeader() + "\n" + results))
+		results := lipgloss.NewStyle().Margin(1, 0).Render(ui.ResultTable(rows))
+		return m.RenderFormResult(m.FormHeader() + "\n" + results)
 	default:
 		return m.RenderFormView()
 	}

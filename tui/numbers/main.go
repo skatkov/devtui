@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"charm.land/huh/v2"
-	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/skatkov/devtui/internal/numbers"
 	"github.com/skatkov/devtui/internal/ui"
 
@@ -84,12 +82,7 @@ func (m NumbersModel) View() tea.View {
 				conversion.Value,
 			}
 		}
-		t := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Headers("Base", "Value").
-			Rows(rows...)
-		return ui.AltScreenView(m.Common.Styles.Base.Render(t.String()))
+		return m.RenderFormResult(ui.ResultTable(rows, "Base", "Value"))
 	default:
 		return m.RenderFormView()
 	}

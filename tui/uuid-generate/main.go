@@ -5,8 +5,6 @@ import (
 	"strconv"
 
 	"charm.land/huh/v2"
-	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/google/uuid"
 	"github.com/skatkov/devtui/internal/ui"
 	"github.com/skatkov/devtui/internal/uuidutil"
@@ -77,12 +75,7 @@ func (m *UUIDGenerate) View() tea.View {
 			rows = append(rows, []string{"Generated UUID", m.generatedUUID.String()})
 		}
 
-		tableOutput := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Rows(rows...)
-
-		return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
+		return m.RenderFormResult(ui.ResultTable(rows))
 	default:
 		return m.RenderFormView()
 	}

@@ -102,7 +102,7 @@ func (m *CronModel) View() tea.View {
 
 		output := titleStyle.Render(m.cronExpression) + " \n\n" + valueStyle.Render(desc)
 
-		return ui.AltScreenView(m.Common.Styles.Base.Render(output))
+		return m.RenderFormResult(output)
 	default:
 		return m.RenderFormView()
 	}

@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/table"
 )
 
 // BaseFormModel provides shared lifecycle, key handling, and layout for huh-based TUI screens.
@@ -92,4 +93,19 @@ func (m BaseFormModel) RenderFormView() tea.View {
 		),
 	)
 	return AltScreenView(m.Common.Styles.Base.Render(header + "\n" + body))
+}
+
+// RenderFormResult renders body inside DevTUI's base layout padding and alt screen.
+func (m BaseFormModel) RenderFormResult(body string) tea.View {
+	return AltScreenView(m.Common.Styles.Base.Render(body))
+}
+
+// ResultTable formats rows in DevTUI's standard 100-column rounded table.
+func ResultTable(rows [][]string, headers ...string) string {
+	return table.New().
+		Border(lipgloss.RoundedBorder()).
+		Width(100).
+		Headers(headers...).
+		Rows(rows...).
+		String()
 }
