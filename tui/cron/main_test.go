@@ -9,6 +9,7 @@ import (
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/internal/uitest"
 )
 
 func TestValidateCronExpression(t *testing.T) {
@@ -131,7 +132,7 @@ func TestViewLayout(t *testing.T) {
 	t.Parallel()
 
 	m := newTestModel(14)
-	m = batchUpdate(m, m.Init()).(*CronModel)
+	m = uitest.Batch(m, m.Init()).(*CronModel)
 	content := stripANSI(m.View().Content)
 	lines := strings.Split(content, "\n")
 	if len(lines) != 14 {
@@ -194,8 +195,8 @@ func TestTypingUpdatesExpression(t *testing.T) {
 	t.Parallel()
 
 	m := newTestModel(24)
-	m = batchUpdate(m, m.Init()).(*CronModel)
-	m = updateModel(m, codeKeypress(tea.KeyBackspace)).(*CronModel)
+	m = uitest.Batch(m, m.Init()).(*CronModel)
+	m = uitest.Update(m, uitest.Key(tea.KeyBackspace)).(*CronModel)
 	if m.cronExpression != "*/5 * * * " {
 		t.Errorf("expected %q, got %q", "*/5 * * * ", m.cronExpression)
 	}
@@ -211,29 +212,4 @@ func newTestModel(height int) *CronModel {
 	common := &ui.CommonModel{Width: 80, Height: height}
 	common.Styles = ui.NewStyle()
 	return NewCronModel(common)
-}
-
-func updateModel(model tea.Model, msg tea.Msg) tea.Model {
-	nextModel, cmd := model.Update(msg)
-	return batchUpdate(nextModel, cmd)
-}
-
-func batchUpdate(model tea.Model, cmd tea.Cmd) tea.Model {
-	if cmd == nil {
-		return model
-	}
-
-	msg := cmd()
-	nextModel, nextCmd := model.Update(msg)
-	if nextCmd == nil {
-		return nextModel
-	}
-
-	msg = nextCmd()
-	nextModel, _ = nextModel.Update(msg)
-	return nextModel
-}
-
-func codeKeypress(code rune) tea.KeyPressMsg {
-	return tea.KeyPressMsg(tea.Key{Code: code})
 }
