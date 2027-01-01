@@ -66,26 +66,27 @@ func (m *UUIDGenerate) hideNamespace() bool {
 }
 
 func (m *UUIDGenerate) View() tea.View {
-	if m.Form.State != huh.StateCompleted {
+	switch m.Form.State {
+	case huh.StateCompleted:
+		rows := [][]string{{"Version", strconv.Itoa(m.version)}}
+		if m.namespace != "" {
+			rows = append(rows, []string{"Namespace", m.namespace})
+		}
+		if m.error != "" {
+			rows = append(rows, []string{"Error", m.error})
+		} else {
+			rows = append(rows, []string{"Generated UUID", m.generatedUUID.String()})
+		}
+
+		tableOutput := table.New().
+			Border(lipgloss.RoundedBorder()).
+			Width(100).
+			Rows(rows...)
+
+		return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
+	default:
 		return m.RenderFormView()
 	}
-
-	rows := [][]string{{"Version", strconv.Itoa(m.version)}}
-	if m.namespace != "" {
-		rows = append(rows, []string{"Namespace", m.namespace})
-	}
-	if m.error != "" {
-		rows = append(rows, []string{"Error", m.error})
-	} else {
-		rows = append(rows, []string{"Generated UUID", m.generatedUUID.String()})
-	}
-
-	tableOutput := table.New().
-		Border(lipgloss.RoundedBorder()).
-		Width(100).
-		Rows(rows...)
-
-	return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
 }
 
 func (m *UUIDGenerate) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

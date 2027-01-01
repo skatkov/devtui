@@ -75,21 +75,22 @@ func (m NumbersModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m NumbersModel) View() tea.View {
-	if m.Form.State != huh.StateCompleted {
+	switch m.Form.State {
+	case huh.StateCompleted:
+		rows := make([][]string, len(m.result.Conversions))
+		for i, conversion := range m.result.Conversions {
+			rows[i] = []string{
+				conversion.Label,
+				conversion.Value,
+			}
+		}
+		t := table.New().
+			Border(lipgloss.RoundedBorder()).
+			Width(100).
+			Headers("Base", "Value").
+			Rows(rows...)
+		return ui.AltScreenView(m.Common.Styles.Base.Render(t.String()))
+	default:
 		return m.RenderFormView()
 	}
-
-	rows := make([][]string, len(m.result.Conversions))
-	for i, conversion := range m.result.Conversions {
-		rows[i] = []string{
-			conversion.Label,
-			conversion.Value,
-		}
-	}
-	t := table.New().
-		Border(lipgloss.RoundedBorder()).
-		Width(100).
-		Headers("Base", "Value").
-		Rows(rows...)
-	return ui.AltScreenView(m.Common.Styles.Base.Render(t.String()))
 }

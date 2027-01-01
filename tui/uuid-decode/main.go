@@ -36,18 +36,19 @@ func NewUUIDDecodeModel(common *ui.CommonModel) *UUIDDecode {
 }
 
 func (m *UUIDDecode) View() tea.View {
-	if m.Form.State != huh.StateCompleted {
+	switch m.Form.State {
+	case huh.StateCompleted:
+		result, _ := uuid.Parse(m.uuid)
+		fields := uuidutil.Decode(result)
+		tableOutput := table.New().
+			Border(lipgloss.RoundedBorder()).
+			Width(100).
+			Rows(uuidutil.FieldsToRows(fields)...)
+
+		return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
+	default:
 		return m.RenderFormView()
 	}
-
-	result, _ := uuid.Parse(m.uuid)
-	fields := uuidutil.Decode(result)
-	tableOutput := table.New().
-		Border(lipgloss.RoundedBorder()).
-		Width(100).
-		Rows(uuidutil.FieldsToRows(fields)...)
-
-	return ui.AltScreenView(m.Common.Styles.Base.Render(tableOutput.String()))
 }
 
 func (m *UUIDDecode) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

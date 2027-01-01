@@ -37,12 +37,10 @@ func encodeJSON(v any) (string, error) {
 	return buf.String(), nil
 }
 
-func encodeTOML(v any, marshalJSONNumbers bool) (string, error) {
+func encodeTOML(v any) (string, error) {
 	var buf bytes.Buffer
 	encoder := toml.NewEncoder(&buf)
-	if marshalJSONNumbers {
-		encoder.SetMarshalJSONNumbers(true)
-	}
+	encoder.SetMarshalJSONNumbers(true)
 	if err := encoder.Encode(v); err != nil {
 		return "", fmt.Errorf("TOML encoding error: %w", err)
 	}
@@ -155,7 +153,7 @@ func JSONToTOML(jsonContent string) (string, error) {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
 
-	return encodeTOML(v, true)
+	return encodeTOML(v)
 }
 
 func XMLToJSON(xmlContent string) (string, error) {
@@ -238,7 +236,7 @@ func YAMLToTOML(yamlContent string) (string, error) {
 		return "", fmt.Errorf("JSON encoding error: %w", err)
 	}
 
-	return encodeTOML(yamlValuesForTOML(data), false)
+	return encodeTOML(yamlValuesForTOML(data))
 }
 
 func TOMLToYAML(tomlContent string) (string, error) {
