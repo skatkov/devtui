@@ -111,3 +111,29 @@ func TestBaseFormModelRenderFormView(t *testing.T) {
 		t.Fatalf("expected form at left edge without horizontal margin, got %q", lines[3])
 	}
 }
+
+func TestResultTableAndRenderFormResult(t *testing.T) {
+	t.Parallel()
+
+	plain := ResultTable([][]string{{"Key", "Value"}})
+	if got := lipgloss.Width(plain); got != 100 {
+		t.Fatalf("expected width 100, got %d", got)
+	}
+	if strings.Contains(plain, "├") {
+		t.Fatalf("expected no header separator without headers, got %q", plain)
+	}
+
+	withHeaders := ResultTable([][]string{{"10", "255"}}, "Base", "Value")
+	if got := lipgloss.Width(withHeaders); got != 100 {
+		t.Fatalf("expected width 100 with headers, got %d", got)
+	}
+	if !strings.Contains(withHeaders, "Base") || !strings.Contains(withHeaders, "├") {
+		t.Fatalf("expected headers and separator, got %q", withHeaders)
+	}
+
+	m, _ := newTestFormModel()
+	view := m.RenderFormResult("done")
+	if !view.AltScreen || !strings.Contains(view.Content, "done") {
+		t.Fatalf("unexpected RenderFormResult: alt=%v content=%q", view.AltScreen, view.Content)
+	}
+}
