@@ -238,11 +238,10 @@ func (m *BasePagerModel) FormatKeyBindings(keys []KeyBinding) string {
 	for i, k := range keys {
 		col1[i] = fmt.Sprintf("%-14s %s", k.Key, k.Description)
 	}
-	return m.FormatHelpColumns(col1)
+	return m.formatHelpColumns(col1)
 }
 
-// FormatHelpColumns formats the help view with columns
-func (m *BasePagerModel) FormatHelpColumns(col1 []string) string {
+func (m *BasePagerModel) formatHelpColumns(col1 []string) string {
 	s := "\n"
 	s += "k/↑      up                  " + helpColumnValue(col1, 0) + "\n"
 	s += "j/↓      down                " + helpColumnValue(col1, 1) + "\n"

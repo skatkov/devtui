@@ -44,7 +44,7 @@ func newTransformCmd(spec transformSpec) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			data, err := input.ReadBytesFromArgsOrStdin(cmd, args)
 			if err != nil {
-				return fmt.Errorf("error reading from stdin: %w", err)
+				return err
 			}
 
 			inputStr := string(data)
