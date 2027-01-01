@@ -106,7 +106,7 @@ func normalizeCron(expression string) (string, error) {
 	return strings.Join(fields, " "), nil
 }
 
-func describeCron(expression string) (string, error) {
+func describeCron(expression string) (desc string, err error) {
 	normalized, err := normalizeCron(expression)
 	if err != nil {
 		return "", err
@@ -115,17 +115,13 @@ func describeCron(expression string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return toDescription(expr, normalized)
-}
-
-// toDescription reports an expression as invalid if the descriptor panics, as it does on a month such as "L".
-func toDescription(expr *cron.ExpressionDescriptor, expression string) (desc string, err error) {
+	// Report an expression as invalid if the descriptor panics, as it does on a month such as "L".
 	defer func() {
 		if recover() != nil {
 			desc, err = "", errCronFormat
 		}
 	}()
-	return expr.ToDescription(expression, cron.Locale_en)
+	return expr.ToDescription(normalized, cron.Locale_en)
 }
 
 func (m *CronModel) description() string {
