@@ -43,6 +43,13 @@ func TestValidateCronExpression(t *testing.T) {
 		{"list of numbers and ranges", "0 9 * * 1,3-5", ""},
 		{"list with trailing comma", "0 9, * * *", "invalid cron expression format"},
 		{"list with empty entry", "0 9,,17 * * *", "invalid cron expression format"},
+		{"list of steps", "*/5,*/10 * * * *", "invalid cron expression format"},
+		{"list with step", "0 9 * * MON,WED/2", "invalid cron expression format"},
+		{"list with wildcard", "0 9 * * *,MON", "invalid cron expression format"},
+		{"list with question mark", "0 9 * * ?,MON", "invalid cron expression format"},
+		{"list with hash", "0 9 * * MON#1,WED#2", "invalid cron expression format"},
+		{"list with L offset", "0 9 L-2,15 * *", "invalid cron expression format"},
+		{"list with day L", "0 9 * * MON,FRIL", "invalid cron expression format"},
 		{"day name in hours", "0 9,MON * * *", "invalid cron expression format"},
 		{"day name in months", "0 9 * MON *", "invalid cron expression format"},
 		{"month name in weekdays", "0 9 * * JAN", "invalid cron expression format"},
@@ -87,6 +94,14 @@ func TestDescribeCron(t *testing.T) {
 		t.Fatalf("describeCron() error = %v", err)
 	}
 	if want := "At 09:00, only on Monday through Wednesday and Friday, only in January and March"; desc != want {
+		t.Errorf("expected %q, got %q", want, desc)
+	}
+
+	desc, err = describeCron("0 9 * * FRIL", displayOptions...)
+	if err != nil {
+		t.Fatalf("describeCron() error = %v", err)
+	}
+	if want := "At 09:00, on the last Friday of the month"; desc != want {
 		t.Errorf("expected %q, got %q", want, desc)
 	}
 
