@@ -102,8 +102,7 @@ func (d itemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 	_, _ = fmt.Fprint(w, fn(str))
 }
 
-func pagerOption(common *ui.CommonModel, id string) MenuOption {
-	cfg := simplePagers[id]
+func pagerOption(common *ui.CommonModel, id string, cfg ui.PagerConfig) MenuOption {
 	return MenuOption{
 		id:    id,
 		title: cfg.Title,
@@ -120,7 +119,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			keys:  base64encoder.KeyBindings,
 			model: func() tea.Model { return base64encoder.NewBase64Model(common) },
 		},
-		pagerOption(common, "base64-decoder"),
+		pagerOption(common, "base64-decoder", base64DecoderPager),
 		{
 			id:      "uuiddecode",
 			docSlug: "uuid-decode",
@@ -148,25 +147,25 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			title: cron.Title,
 			model: func() tea.Model { return cron.NewCronModel(common) },
 		},
-		pagerOption(common, "json"),
-		pagerOption(common, "yaml"),
-		pagerOption(common, "markdown"),
-		pagerOption(common, "jsonstruct"),
-		pagerOption(common, "yamlstruct"),
-		pagerOption(common, "csv2json"),
-		pagerOption(common, "toml2json"),
-		pagerOption(common, "json2toml"),
+		pagerOption(common, "json", jsonPager),
+		pagerOption(common, "yaml", yamlPager),
+		pagerOption(common, "markdown", markdownPager),
+		pagerOption(common, "jsonstruct", jsonStructPager),
+		pagerOption(common, "yamlstruct", yamlStructPager),
+		pagerOption(common, "csv2json", csv2jsonPager),
+		pagerOption(common, "toml2json", TOMLToJSONPager),
+		pagerOption(common, "json2toml", JSONToTOMLPager),
 		{
 			id:    "json2toon",
 			title: json2toon.Title,
 			keys:  json2toon.KeyBindings,
 			model: func() tea.Model { return json2toon.NewJsonToonModel(common) },
 		},
-		pagerOption(common, "toml"),
-		pagerOption(common, "html"),
-		pagerOption(common, "xml"),
-		pagerOption(common, "css"),
-		pagerOption(common, "graphql-query"),
+		pagerOption(common, "toml", TOMLPager),
+		pagerOption(common, "html", htmlPager),
+		pagerOption(common, "xml", XMLPager),
+		pagerOption(common, "css", CSSPager),
+		pagerOption(common, "graphql-query", GraphQLPager),
 		{
 			id:    "csv2md",
 			title: csv2md.Title,
@@ -187,7 +186,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			keys:  urlextractor.KeyBindings,
 			model: func() tea.Model { return urlextractor.NewURLExtractorModel(common) },
 		},
-		pagerOption(common, "jsonrepair"),
+		pagerOption(common, "jsonrepair", jsonRepairPager),
 	}
 }
 

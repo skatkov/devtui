@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-xmlfmt/xmlfmt"
 	"github.com/skatkov/devtui/internal/input"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 )
 
@@ -52,7 +53,7 @@ Input can be a string argument or piped from stdin.`,
 		}
 
 		if xmlfmtTUI {
-			return runPagerTUI("xml", string(data))
+			return runPagerTUI(root.XMLPager, string(data))
 		}
 
 		result := xmlfmt.FormatXML(string(data),

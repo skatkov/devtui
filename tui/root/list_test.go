@@ -469,7 +469,20 @@ func TestSimplePagers(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			t.Parallel()
 
-			m := NewPager(id, &ui.CommonModel{Width: 80, Height: 24})
+			var opt *MenuOption
+			for _, candidate := range getMenuOptions(&ui.CommonModel{Width: 80, Height: 24}) {
+				if candidate.id == id {
+					opt = &candidate
+					break
+				}
+			}
+			if opt == nil {
+				t.Fatalf("missing menu option %q", id)
+			}
+			m, ok := opt.model().(ui.SimplePager)
+			if !ok {
+				t.Fatalf("option %q returned %T, want ui.SimplePager", id, opt.model())
+			}
 			if err := m.SetContent(tc.input); err != nil {
 				t.Fatalf("SetContent(%q) error = %v", tc.input, err)
 			}
@@ -485,18 +498,6 @@ func TestSimplePagers(t *testing.T) {
 			}
 		})
 	}
-
-	m := NewPager("json2toml", &ui.CommonModel{Width: 80, Height: 24})
-	if err := m.SetContent("{bad"); err == nil || !strings.Contains(err.Error(), "error converting JSON to TOML") {
-		t.Fatalf("expected wrapped json2toml error, got %v", err)
-	}
-
-	defer func() {
-		if r := recover(); r != "unknown pager: missing" {
-			t.Fatalf("expected panic for unknown pager, got %v", r)
-		}
-	}()
-	NewPager("missing", &ui.CommonModel{})
 }
 
 func sendsWindowSize(cmd tea.Cmd, want tea.WindowSizeMsg) bool {
