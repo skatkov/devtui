@@ -483,6 +483,13 @@ func TestSimplePagers(t *testing.T) {
 	if err := m.SetContent("{bad"); err == nil || !strings.Contains(err.Error(), "error converting JSON to TOML") {
 		t.Fatalf("expected wrapped json2toml error, got %v", err)
 	}
+
+	defer func() {
+		if r := recover(); r != "unknown pager: missing" {
+			t.Fatalf("expected panic for unknown pager, got %v", r)
+		}
+	}()
+	NewPager("missing", &ui.CommonModel{})
 }
 
 func sendsWindowSize(cmd tea.Cmd, want tea.WindowSizeMsg) bool {

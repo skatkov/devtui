@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// FuzzProofIndent checks Indent's Ensures, from ui.go:63, on inputs that meet its Requires.
+// FuzzProofIndent checks Indent's Ensures, from ui.go:69, on inputs that meet its Requires.
 func FuzzProofIndent(proofF *testing.F) {
 	proofF.Add("", int(-1))
 	proofF.Add("a", int(-1))
@@ -30,7 +30,7 @@ func FuzzProofIndent(proofF *testing.F) {
 		{
 			res := proofR0
 			if !((n > 0 && len(s) > 0) || len(res) == len(s)) {
-				proofT.Errorf("Indent(%v, %v) = %v, which breaks the Ensures at %s: %s", s, n, proofR0, "ui.go:64", "(n > 0 && len(s) > 0) || len(res) == len(s)")
+				proofT.Errorf("Indent(%v, %v) = %v, which breaks the Ensures at %s: %s", s, n, proofR0, "ui.go:70", "(n > 0 && len(s) > 0) || len(res) == len(s)")
 			}
 		}
 	})
