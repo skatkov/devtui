@@ -46,6 +46,12 @@ func FuzzProofGenerate(proofF *testing.F) {
 	proofF.Add(int(1), "aa")
 	proofF.Add(int(2), "aa")
 	proofF.Add(int(2), "aaa")
+	proofF.Add(int(3), "aaa")
+	proofF.Add(int(3), "aaaa")
+	proofF.Add(int(4), "aaaa")
+	proofF.Add(int(4), "aaaaa")
+	proofF.Add(int(5), "aaaaa")
+	proofF.Add(int(5), "aaaaaa")
 	proofF.Add(int(6), "aaaaaa")
 	proofF.Add(int(6), "aaaaaaa")
 	proofF.Add(int(7), "aaaaaaa")
@@ -69,6 +75,12 @@ func FuzzProofGenerate(proofF *testing.F) {
 			err := proofR1
 			if !((1 <= version && version <= 7) || err != nil) {
 				proofT.Errorf("Generate(%v, %v) = %v, %v, which breaks the Ensures at %s: %s", version, namespace, proofR0, proofR1, "uuidutil.go:74", "(1 <= version && version <= 7) || err != nil")
+			}
+		}
+		{
+			err := proofR1
+			if !((version != 3 && version != 5) || err == nil) {
+				proofT.Errorf("Generate(%v, %v) = %v, %v, which breaks the Ensures at %s: %s", version, namespace, proofR0, proofR1, "uuidutil.go:75", "(version != 3 && version != 5) || err == nil")
 			}
 		}
 	})
