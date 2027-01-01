@@ -21,19 +21,19 @@ func TestUUIDVersionSelectRespondsToKeyPresses(t *testing.T) {
 	common.Styles = ui.NewStyle()
 
 	model := NewUUIDGenerateModel(common)
-	model = batchUpdate(model, model.Init()).(*UUIDGenerate)
-	model = updateModel(model, tea.WindowSizeMsg{Width: 80, Height: 24}).(*UUIDGenerate)
+	model = uitest.Batch(model, model.Init()).(*UUIDGenerate)
+	model = uitest.Update(model, tea.WindowSizeMsg{Width: 80, Height: 24}).(*UUIDGenerate)
 
 	if model.version != 1 {
 		t.Fatalf("expected initial version 1, got %d", model.version)
 	}
 
-	model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*UUIDGenerate)
 	if model.version != 2 {
 		t.Fatalf("expected version 2 after pressing down, got %d", model.version)
 	}
 
-	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 	if model.Form.State != huh.StateCompleted {
 		t.Fatalf("expected form to complete after pressing enter, got state %v", model.Form.State)
 	}
@@ -48,7 +48,7 @@ func TestUUIDVersionSelectOptions(t *testing.T) {
 	for want := 1; want <= 7; want++ {
 		model := newTestModel(24)
 		for range want - 1 {
-			model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
+			model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*UUIDGenerate)
 		}
 		if model.version != want {
 			t.Fatalf("expected version %d after %d presses, got %d", want, want-1, model.version)
@@ -112,9 +112,9 @@ func TestUUIDGenerateWithNamespace(t *testing.T) {
 
 	model := newTestModel(24)
 	for range 4 {
-		model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
+		model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*UUIDGenerate)
 	}
-	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 	if model.Form.State != huh.StateNormal {
 		t.Fatalf("expected namespace input before completion, got state %v", model.Form.State)
 	}
@@ -122,10 +122,8 @@ func TestUUIDGenerateWithNamespace(t *testing.T) {
 		t.Fatalf("expected no UUID before completion, got %v", model.generatedUUID)
 	}
 
-	for _, r := range "example.com" {
-		model.Update(tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
-	}
-	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model = uitest.Type(model, "example.com").(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 
 	want := uuid.NewSHA1(uuid.NameSpaceURL, []byte("example.com"))
 	if model.generatedUUID != want {
@@ -148,7 +146,7 @@ func TestUUIDGenerateWithNamespace(t *testing.T) {
 func TestUUIDGenerateWithoutNamespaceOmitsRow(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newTestModel(24), codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model := uitest.Update(newTestModel(24), uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 	content := model.View().Content
 	if strings.Contains(content, "Namespace") {
 		t.Fatalf("expected no namespace row, got %q", content)
@@ -163,9 +161,9 @@ func TestUUIDGenerateNamespaceAcceptsQ(t *testing.T) {
 
 	model := newTestModel(24)
 	for range 4 {
-		model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
+		model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*UUIDGenerate)
 	}
-	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 
 	for _, r := range "quux" {
 		_, cmd := model.Update(tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
@@ -183,11 +181,11 @@ func TestUUIDGenerateNamespaceAcceptsQ(t *testing.T) {
 func TestUUIDGenerateKeepsUUIDAfterCompletion(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newTestModel(24), codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model := uitest.Update(newTestModel(24), uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 	generated := model.generatedUUID
 
-	model = updateModel(model, tea.WindowSizeMsg{Width: 100, Height: 30}).(*UUIDGenerate)
-	model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
+	model = uitest.Update(model, tea.WindowSizeMsg{Width: 100, Height: 30}).(*UUIDGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*UUIDGenerate)
 	if model.generatedUUID != generated {
 		t.Fatalf("expected UUID %v to stay, got %v", generated, model.generatedUUID)
 	}
@@ -228,7 +226,7 @@ func TestUUIDGenerateDoesNotWriteToStdout(t *testing.T) {
 	}
 	stdout := os.Stdout
 	os.Stdout = writer
-	model := updateModel(newTestModel(24), codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
+	model := uitest.Update(newTestModel(24), uitest.Key(tea.KeyEnter)).(*UUIDGenerate)
 	os.Stdout = stdout
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
@@ -252,7 +250,3 @@ func newTestModel(height int) *UUIDGenerate {
 	model = uitest.Batch(model, model.Init()).(*UUIDGenerate)
 	return uitest.Update(model, tea.WindowSizeMsg{Width: 80, Height: height}).(*UUIDGenerate)
 }
-
-func updateModel(model tea.Model, msg tea.Msg) tea.Model { return uitest.Update(model, msg) }
-func batchUpdate(model tea.Model, cmd tea.Cmd) tea.Model { return uitest.Batch(model, cmd) }
-func codeKeypress(code rune) tea.KeyPressMsg             { return uitest.Key(code) }
