@@ -494,6 +494,11 @@ func TestSimplePagers(t *testing.T) {
 			if !strings.Contains(m.FormattedContent, tc.want) {
 				t.Fatalf("FormattedContent = %q, want substring %q", m.FormattedContent, tc.want)
 			}
+			if id != "base64-decoder" && id != "markdown" {
+				if got := m.Viewport.GetContent(); !strings.Contains(got, "\x1b[38;2;") {
+					t.Fatalf("Viewport.GetContent() = %q, want truecolor syntax highlighting", got)
+				}
+			}
 			wantMouse := tea.MouseModeNone
 			if id == "css" || id == "graphql-query" {
 				wantMouse = tea.MouseModeCellMotion

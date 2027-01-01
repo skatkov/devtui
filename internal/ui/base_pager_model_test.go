@@ -90,19 +90,34 @@ func nopSetContent(string) error { return nil }
 func TestSetHighlightedContent(t *testing.T) {
 	t.Parallel()
 
-	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "T")
-	const src = `{"a": 1}`
-	m.SetHighlightedContent(src, "json")
+	tests := []struct {
+		name  string
+		lexer string
+		src   string
+	}{
+		{name: "json", lexer: "json", src: `{"a": 1}`},
+		{name: "go", lexer: "go", src: "type Root struct {\n\tA int `json:\"a\"`\n}\n"},
+	}
 
-	if m.FormattedContent != src {
-		t.Fatalf("FormattedContent = %q, want %q", m.FormattedContent, src)
-	}
-	var want bytes.Buffer
-	if err := quick.Highlight(&want, src, "json", "terminal", "nord"); err != nil {
-		t.Fatalf("quick.Highlight() error = %v", err)
-	}
-	if got := m.Viewport.GetContent(); got != want.String() || got == src {
-		t.Fatalf("Viewport.GetContent() = %q, want highlighted %q", got, want.String())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "T")
+			m.SetHighlightedContent(tt.src, tt.lexer)
+
+			if m.FormattedContent != tt.src {
+				t.Fatalf("FormattedContent = %q, want %q", m.FormattedContent, tt.src)
+			}
+			var want bytes.Buffer
+			if err := quick.Highlight(&want, tt.src, tt.lexer, "terminal16m", "nord"); err != nil {
+				t.Fatalf("quick.Highlight() error = %v", err)
+			}
+			got := m.Viewport.GetContent()
+			if got != want.String() || !strings.Contains(got, "\x1b[38;2;") {
+				t.Fatalf("Viewport.GetContent() = %q, want truecolor highlighted %q", got, want.String())
+			}
+		})
 	}
 }
 

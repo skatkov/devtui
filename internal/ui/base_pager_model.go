@@ -60,7 +60,7 @@ func (m BasePagerModel) Init() tea.Cmd {
 func (m *BasePagerModel) SetHighlightedContent(formatted, lexer string) {
 	m.FormattedContent = formatted
 	var buf bytes.Buffer
-	_ = quick.Highlight(&buf, formatted, lexer, "terminal", "nord")
+	_ = quick.Highlight(&buf, formatted, lexer, "terminal16m", "nord")
 	m.Viewport.SetContent(buf.String())
 }
 
