@@ -72,6 +72,7 @@ func FieldsToRows(fields []Field) [][]string {
 func Generate(version int, namespace string) (uuid.UUID, error) {
 	constrain.Needs(constrain.Clock, constrain.Random, constrain.Net, constrain.Proc)
 	constrain.Ensures(func(_ uuid.UUID, err error) bool { return (1 <= version && version <= 7) || err != nil })
+	constrain.Ensures(func(_ uuid.UUID, err error) bool { return (version != 3 && version != 5) || err == nil })
 	switch version {
 	case 1:
 		return uuid.NewUUID()
