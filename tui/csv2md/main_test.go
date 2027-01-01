@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
@@ -40,8 +42,25 @@ func TestSetContentConvertsCSV(t *testing.T) {
 	if m.FormattedContent != testMarkdown {
 		t.Errorf("expected formatted content %q, got %q", testMarkdown, m.FormattedContent)
 	}
-	if got := m.Viewport.GetContent(); got != testMarkdown {
-		t.Errorf("expected viewport content %q, got %q", testMarkdown, got)
+	got := m.Viewport.GetContent()
+	for _, want := range []string{
+		"\x1b[1m\x1b[38;2;136;192;208mname \x1b[0m", // bold cyan header cell
+		"\x1b[38;2;97;110;135m----\x1b[0m",          // muted slate separator
+		"\x1b[38;2;163;190;140mAl   \x1b[0m",        // green text cell
+		"\x1b[38;2;180;142;173m3\x1b[0m",            // purple numeric cell
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("expected highlighted markdown table to contain %q, got %q", want, got)
+		}
+	}
+	it, err := lexers.Get("markdown-table").Tokenise(m.FormattedContent)
+	if err != nil {
+		t.Fatalf("Tokenise() error = %v", err)
+	}
+	for tok := range it {
+		if tok.Type == chroma.Error {
+			t.Errorf("unexpected chroma.Error token %q", tok.Value)
+		}
 	}
 }
 
