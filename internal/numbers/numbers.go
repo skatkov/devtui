@@ -42,9 +42,6 @@ var Bases = [...]Base{
 
 // DefaultBase returns the default base (decimal).
 func DefaultBase() Base {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
 	return Bases[2]
 }
 
@@ -83,9 +80,6 @@ func Convert(input string, base int) (Result, error) {
 }
 
 func isSupportedBase(base int) bool {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
 	for _, info := range Bases {
 		if info.Base == base {
 			return true

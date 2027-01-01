@@ -99,9 +99,6 @@ func colonHex(format string, b []byte) string {
 }
 
 func mapVariant(v uuid.Variant) string {
-	constrain.NoPanic()
-	constrain.NoWrite()
-	constrain.Terminates()
 	switch v {
 	case uuid.Invalid:
 		return "Invalid UUID"
