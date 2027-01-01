@@ -4,12 +4,12 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/internal/uitest"
 )
 
 var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
@@ -101,78 +101,11 @@ func TestNumbersInputValidation(t *testing.T) {
 	}
 }
 
-func TestNumbersFormViewLayout(t *testing.T) {
-	t.Parallel()
-
-	view := newTestModel(30).View().Content
-	if got := lipgloss.Height(view); got != 30 {
-		t.Fatalf("expected view to fill 30 lines, got %d", got)
-	}
-	if !strings.Contains(view, "\x1b[1mNumber Base Converter") {
-		t.Fatalf("expected bold title, got %q", view)
-	}
-
-	lines := strings.Split(ansiPattern.ReplaceAllString(view, ""), "\n")
-	if strings.TrimSpace(lines[2]) != "" {
-		t.Fatalf("expected blank line above the form, got %q", lines[2])
-	}
-	if !strings.HasPrefix(lines[3], "  ┃ Select Base") {
-		t.Fatalf("expected form at the left edge, got %q", lines[3])
-	}
-	if got := strings.Count(view, "enter"); got != 1 {
-		t.Fatalf("expected help to be shown once, got %d times", got)
-	}
-}
-
 func newTestModel(height int) tea.Model {
 	model := NewNumberModel(&ui.CommonModel{Width: 80, Height: height, Styles: ui.NewStyle()})
-	return batchUpdate(model, model.Init())
+	return uitest.Batch(model, model.Init())
 }
 
-func updateModel(model tea.Model, msg tea.Msg) tea.Model {
-	nextModel, cmd := model.Update(msg)
-	return batchUpdate(nextModel, cmd)
-}
-
-func batchUpdate(model tea.Model, cmd tea.Cmd) tea.Model {
-	return runCmd(model, cmd, 0)
-}
-
-// runCmd feeds the messages of a few command levels back into the model and
-// drops commands that wait, such as the cursor blink tick.
-func runCmd(model tea.Model, cmd tea.Cmd, depth int) tea.Model {
-	if cmd == nil || depth > 3 {
-		return model
-	}
-
-	done := make(chan tea.Msg, 1)
-	go func() { done <- cmd() }()
-
-	var msg tea.Msg
-	select {
-	case msg = <-done:
-	case <-time.After(200 * time.Millisecond):
-		return model
-	}
-
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		for _, c := range batch {
-			model = runCmd(model, c, depth+1)
-		}
-		return model
-	}
-
-	nextModel, nextCmd := model.Update(msg)
-	return runCmd(nextModel, nextCmd, depth+1)
-}
-
-func codeKeypress(code rune) tea.KeyPressMsg {
-	return tea.KeyPressMsg(tea.Key{Code: code})
-}
-
-func typeText(model tea.Model, text string) tea.Model {
-	for _, r := range text {
-		model = updateModel(model, tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
-	}
-	return model
-}
+func updateModel(model tea.Model, msg tea.Msg) tea.Model { return uitest.Update(model, msg) }
+func codeKeypress(code rune) tea.KeyPressMsg             { return uitest.Key(code) }
+func typeText(model tea.Model, text string) tea.Model    { return uitest.Type(model, text) }

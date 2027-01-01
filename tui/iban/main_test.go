@@ -3,7 +3,6 @@ package iban
 import (
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,6 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/jacoelho/banking/iban"
 	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/internal/uitest"
 )
 
 func TestIBANCountrySelectView(t *testing.T) {
@@ -175,46 +175,8 @@ func newModel() *IBANGenerate {
 	common.Styles = ui.NewStyle()
 
 	model := NewIBANGenerateModel(common)
-	return batchUpdate(model, model.Init()).(*IBANGenerate)
+	return uitest.Batch(model, model.Init()).(*IBANGenerate)
 }
 
-func updateModel(model tea.Model, msg tea.Msg) tea.Model {
-	nextModel, cmd := model.Update(msg)
-	return batchUpdate(nextModel, cmd)
-}
-
-func batchUpdate(model tea.Model, cmd tea.Cmd) tea.Model {
-	return runCmd(model, cmd, 0)
-}
-
-// runCmd feeds the messages of a few command levels back into the model and
-// drops commands that wait, such as the cursor blink tick.
-func runCmd(model tea.Model, cmd tea.Cmd, depth int) tea.Model {
-	if cmd == nil || depth > 3 {
-		return model
-	}
-
-	done := make(chan tea.Msg, 1)
-	go func() { done <- cmd() }()
-
-	var msg tea.Msg
-	select {
-	case msg = <-done:
-	case <-time.After(200 * time.Millisecond):
-		return model
-	}
-
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		for _, c := range batch {
-			model = runCmd(model, c, depth+1)
-		}
-		return model
-	}
-
-	nextModel, nextCmd := model.Update(msg)
-	return runCmd(nextModel, nextCmd, depth+1)
-}
-
-func codeKeypress(code rune) tea.KeyPressMsg {
-	return tea.KeyPressMsg(tea.Key{Code: code})
-}
+func updateModel(model tea.Model, msg tea.Msg) tea.Model { return uitest.Update(model, msg) }
+func codeKeypress(code rune) tea.KeyPressMsg             { return uitest.Key(code) }
