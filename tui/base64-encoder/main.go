@@ -12,6 +12,8 @@ import (
 
 const Title = "Base64 Encoder"
 
+var KeyBindings = ui.PagerKeys("copy base64", "edit text", "paste text to encode")
+
 type Base64Model struct {
 	ui.BasePagerModel
 }
@@ -31,11 +33,11 @@ func (m Base64Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
-	return m, m.RunInfalliblePager(
+	return m, m.HandlePagerInput(
 		msg, "txt",
 		"Pasted and encoded. Press 'c' to copy result.",
 		"Content encoded. Press 'c' to copy result.",
-		m.SetContent,
+		func(s string) error { m.SetContent(s); return nil },
 	)
 }
 
@@ -69,12 +71,5 @@ func (m *Base64Model) SetContent(content string) {
 }
 
 func (m Base64Model) helpView() string {
-	col1 := []string{
-		"c              copy base64",
-		"e              edit text",
-		"v              paste text to encode",
-		"q/ctrl+c       quit",
-	}
-
-	return m.FormatHelpColumns(col1)
+	return m.FormatKeyBindings(KeyBindings)
 }

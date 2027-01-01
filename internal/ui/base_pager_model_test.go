@@ -156,7 +156,7 @@ func TestHandleCommonKeys(t *testing.T) {
 			t.Parallel()
 
 			m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
-			cmd := m.RunPager(tt.key, "txt", nopSetContent)
+			cmd := m.HandlePagerInput(tt.key, "txt", "", "", nopSetContent)
 			if cmd == nil {
 				t.Fatalf("expected %q to return a command", tt.key.String())
 			}
@@ -173,7 +173,7 @@ func TestHandleCommonKeysEscReturnsToList(t *testing.T) {
 	common := &CommonModel{Width: 80, Height: 24}
 	m := NewBasePagerModel(common, "Test")
 
-	cmd := m.RunPager(tea.KeyPressMsg{Code: tea.KeyEscape}, "txt", nopSetContent)
+	cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: tea.KeyEscape}, "txt", "", "", nopSetContent)
 	if cmd == nil {
 		t.Fatal("expected esc to return a command")
 	}
@@ -188,7 +188,7 @@ func TestHandleCommonKeysQuestionMarkTogglesHelp(t *testing.T) {
 
 	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 
-	if cmd := m.RunPager(tea.KeyPressMsg{Code: '?', Text: "?"}, "txt", nopSetContent); cmd != nil {
+	if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: '?', Text: "?"}, "txt", "", "", nopSetContent); cmd != nil {
 		t.Fatalf("expected nil command, got %v", cmd)
 	}
 	if !m.ShowHelp {
@@ -201,7 +201,7 @@ func TestHandleCommonKeysIgnoresOtherKeys(t *testing.T) {
 
 	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 
-	if cmd := m.RunPager(tea.KeyPressMsg{Code: 'x', Text: "x"}, "txt", nopSetContent); cmd != nil {
+	if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'x', Text: "x"}, "txt", "", "", nopSetContent); cmd != nil {
 		t.Fatalf("expected nil command for unhandled key, got %v", cmd)
 	}
 }
@@ -230,7 +230,7 @@ func TestHandleCommonKeysCopy(t *testing.T) {
 			m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 			m.FormattedContent = "formatted"
 
-			if cmd := m.RunPager(tea.KeyPressMsg{Code: 'c', Text: "c"}, "txt", nopSetContent); cmd == nil {
+			if cmd := m.HandlePagerInput(tea.KeyPressMsg{Code: 'c', Text: "c"}, "txt", "", "", nopSetContent); cmd == nil {
 				t.Fatal("expected copy key to return a command")
 			}
 			if copied != "formatted" {
@@ -282,7 +282,7 @@ func TestHandleWindowSizeMsgPreservesFormattedViewportHelpAndScroll(t *testing.T
 	m.FormattedContent = strings.Repeat("formatted\n", 30)
 	m.Viewport.SetContent(m.FormattedContent)
 	m.ToggleHelp()
-	m.RunPager(tea.KeyPressMsg{Code: tea.KeyDown}, "txt", nopSetContent)
+	m.HandlePagerInput(tea.KeyPressMsg{Code: tea.KeyDown}, "txt", "", "", nopSetContent)
 
 	m.HandleWindowSizeMsg(tea.WindowSizeMsg{Width: 50, Height: 20})
 	if !m.Ready {
@@ -377,23 +377,34 @@ func TestHandlePagerInput(t *testing.T) {
 	}
 }
 
-func TestRunPagerHelpers(t *testing.T) {
-	t.Parallel()
+func TestHandlePagerInputDefaultStatusesAndKeyBindings(t *testing.T) {
+	originalPaste := pasteFromClipboard
+	t.Cleanup(func() { pasteFromClipboard = originalPaste })
+	pasteFromClipboard = func() (string, error) { return "pasted", nil }
 
-	m := NewBasePagerModel(&CommonModel{Width: 40, Height: 10}, "Test")
-	m.RunPager(editor.EditorFinishedMsg{Content: "ok"}, "json", func(s string) error {
+	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 10}, "Test")
+	m.HandlePagerInput(tea.KeyPressMsg{Code: 'v', Text: "v"}, "json", "", "", func(s string) error {
 		m.Content = s
 		return nil
 	})
-	if m.Content != "ok" || m.State != PagerStateStatusMessage || m.StatusMessage != DefaultPasteStatus {
-		t.Fatalf("RunPager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
+	if m.Content != "pasted" || m.State != PagerStateStatusMessage || m.StatusMessage != DefaultPasteStatus {
+		t.Fatalf("paste default status = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
 	}
 
-	m.RunInfalliblePager(editor.EditorFinishedMsg{Content: "always"}, "txt", "p", "e", func(s string) {
+	m.HandlePagerInput(editor.EditorFinishedMsg{Content: "edited"}, "json", "", "", func(s string) error {
 		m.Content = s
+		return nil
 	})
-	if m.Content != "always" || m.State != PagerStateStatusMessage || m.StatusMessage != "e" {
-		t.Fatalf("RunInfalliblePager() state = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
+	if m.Content != "edited" || m.State != PagerStateStatusMessage || m.StatusMessage != DefaultPasteStatus {
+		t.Fatalf("edit default status = (%q, %v, %q)", m.Content, m.State, m.StatusMessage)
+	}
+
+	keys := PagerKeys("copy text", "edit text", "paste text", KeyBinding{Key: "a", Description: "align"})
+	help := m.FormatKeyBindings(keys)
+	for _, want := range []string{"c              copy text", "a              align", "q/ctrl+c       quit"} {
+		if !strings.Contains(help, want) {
+			t.Fatalf("FormatKeyBindings() missing %q in %q", want, help)
+		}
 	}
 }
 
@@ -459,17 +470,17 @@ func TestShowMessages(t *testing.T) {
 		t.Fatalf("got state %v message %q seq %d", m.State, m.StatusMessage, m.statusSeq)
 	}
 
-	m.RunPager(StatusMessageTimeoutMsg{seq: 1}, "txt", nopSetContent)
+	m.HandlePagerInput(StatusMessageTimeoutMsg{seq: 1}, "txt", "", "", nopSetContent)
 	if m.State != PagerStateErrorMessage {
 		t.Fatalf("expected stale timeout to be ignored, got %v", m.State)
 	}
 
-	m.RunPager(StatusMessageTimeoutMsg{seq: 3}, "txt", nopSetContent)
+	m.HandlePagerInput(StatusMessageTimeoutMsg{seq: 3}, "txt", "", "", nopSetContent)
 	if m.State != PagerStateErrorMessage {
 		t.Fatalf("expected mismatched future timeout to be ignored, got %v", m.State)
 	}
 
-	m.RunPager(StatusMessageTimeoutMsg{seq: 2}, "txt", nopSetContent)
+	m.HandlePagerInput(StatusMessageTimeoutMsg{seq: 2}, "txt", "", "", nopSetContent)
 	if m.State != PagerStateBrowse {
 		t.Fatalf("expected matching timeout to reset state, got %v", m.State)
 	}

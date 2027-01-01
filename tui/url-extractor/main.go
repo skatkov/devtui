@@ -17,6 +17,14 @@ const (
 	ModeRelaxed = "relaxed"
 )
 
+var KeyBindings = keyBindings("toggle mode (strict/relaxed)")
+
+func keyBindings(modeDesc string) []ui.KeyBinding {
+	return ui.PagerKeys("copy URLs", "edit text", "paste text to extract",
+		ui.KeyBinding{Key: "s", Description: modeDesc},
+	)
+}
+
 type URLExtractorModel struct {
 	ui.BasePagerModel
 	StrictMode bool
@@ -49,11 +57,11 @@ func (m URLExtractorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	return m, m.RunInfalliblePager(
+	return m, m.HandlePagerInput(
 		msg, "txt",
 		"Pasted and extracted URLs. Press 'c' to copy result.",
 		"URLs extracted. Press 'c' to copy result.",
-		m.SetContent,
+		func(s string) error { m.SetContent(s); return nil },
 	)
 }
 
@@ -92,13 +100,5 @@ func (m URLExtractorModel) helpView() string {
 		mode = ModeStrict
 	}
 
-	col1 := []string{
-		"c              copy URLs",
-		"e              edit text",
-		"v              paste text to extract",
-		fmt.Sprintf("s              toggle mode (current: %s)", mode),
-		"q/ctrl+c       quit",
-	}
-
-	return m.FormatHelpColumns(col1)
+	return m.FormatKeyBindings(keyBindings(fmt.Sprintf("toggle mode (current: %s)", mode)))
 }

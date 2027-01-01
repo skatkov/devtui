@@ -117,7 +117,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "base64-encoder",
 			title: base64encoder.Title,
-			keys:  pagerKeys("copy base64", "edit text", "paste text to encode"),
+			keys:  base64encoder.KeyBindings,
 			model: func() tea.Model { return base64encoder.NewBase64Model(common) },
 		},
 		pagerOption(common, "base64-decoder"),
@@ -159,10 +159,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "json2toon",
 			title: json2toon.Title,
-			keys: pagerKeys("copy TOON", "edit JSON", "paste JSON to convert",
-				ui.KeyBinding{Key: "i", Description: "toggle indent"},
-				ui.KeyBinding{Key: "l", Description: "toggle length marker"},
-			),
+			keys:  json2toon.KeyBindings,
 			model: func() tea.Model { return json2toon.NewJsonToonModel(common) },
 		},
 		pagerOption(common, "toml"),
@@ -173,13 +170,13 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "csv2md",
 			title: csv2md.Title,
-			keys:  pagerKeys("copy markdown", "edit", "paste to convert", ui.KeyBinding{Key: "a", Description: "toggle column alignment"}),
+			keys:  csv2md.KeyBindings,
 			model: func() tea.Model { return csv2md.NewCSV2MDModel(common) },
 		},
 		{
 			id:    "tsv2md",
 			title: "TSV to Markdown Table Converter",
-			keys:  pagerKeys("copy markdown", "edit", "paste to convert", ui.KeyBinding{Key: "a", Description: "toggle column alignment"}),
+			keys:  csv2md.KeyBindings,
 			model: func() tea.Model {
 				return csv2md.NewDelimitedModel(common, "TSV to Markdown Table Converter", '\t', "tsv")
 			},
@@ -187,7 +184,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "url-extractor",
 			title: urlextractor.Title,
-			keys:  pagerKeys("copy URLs", "edit text", "paste text to extract", ui.KeyBinding{Key: "s", Description: "toggle mode (strict/relaxed)"}),
+			keys:  urlextractor.KeyBindings,
 			model: func() tea.Model { return urlextractor.NewURLExtractorModel(common) },
 		},
 		pagerOption(common, "jsonrepair"),
