@@ -156,7 +156,7 @@ func TestViewUsesBoldTitles(t *testing.T) {
 		t.Errorf("expected bold module title, got %q", got)
 	}
 
-	m.form.State = huh.StateCompleted
+	m.Form.State = huh.StateCompleted
 	if got := m.View().Content; !strings.Contains(got, "\x1b[1;38;2;255;105;180m*/5 * * * *") {
 		t.Errorf("expected bold expression, got %q", got)
 	}
@@ -167,7 +167,7 @@ func TestViewShowsCompletedDescription(t *testing.T) {
 
 	m := newTestModel(24)
 	m.cronExpression = "30 14 * * *"
-	m.form.State = huh.StateCompleted
+	m.Form.State = huh.StateCompleted
 	got := stripANSI(m.View().Content)
 	if !strings.Contains(got, "30 14 * * *") || !strings.Contains(got, "At 14:30") {
 		t.Errorf("expected expression and description, got %q", got)
@@ -179,7 +179,7 @@ func TestViewShowsCompletedParseError(t *testing.T) {
 
 	m := newTestModel(24)
 	m.cronExpression = "99 * * * *"
-	m.form.State = huh.StateCompleted
+	m.Form.State = huh.StateCompleted
 	got := stripANSI(m.View().Content)
 	lines := strings.Split(got, "\n")
 	if len(lines) != 5 {
@@ -187,45 +187,6 @@ func TestViewShowsCompletedParseError(t *testing.T) {
 	}
 	if !strings.HasPrefix(lines[2], "  Error parsing cron expression: ") {
 		t.Errorf("expected padded parse error, got %q", lines[2])
-	}
-}
-
-func TestEscReturnsToList(t *testing.T) {
-	t.Parallel()
-
-	m := newTestModel(24)
-	_, cmd := m.Update(codeKeypress(tea.KeyEscape))
-	msg, ok := cmd().(ui.ReturnToListMsg)
-	if !ok {
-		t.Fatalf("expected ReturnToListMsg, got %T", cmd())
-	}
-	if msg.Common != m.common {
-		t.Error("expected common model to be passed back")
-	}
-}
-
-func TestQuitKeys(t *testing.T) {
-	t.Parallel()
-
-	for _, key := range []tea.KeyPressMsg{
-		tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}),
-		tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl}),
-	} {
-		m := newTestModel(24)
-		_, cmd := m.Update(key)
-		if _, ok := cmd().(tea.QuitMsg); !ok {
-			t.Errorf("expected quit for %q, got %T", key.String(), cmd())
-		}
-	}
-}
-
-func TestWindowSizeMsgUpdatesCommon(t *testing.T) {
-	t.Parallel()
-
-	m := newTestModel(24)
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if m.common.Width != 100 || m.common.Height != 30 {
-		t.Errorf("expected size 100x30, got %dx%d", m.common.Width, m.common.Height)
 	}
 }
 

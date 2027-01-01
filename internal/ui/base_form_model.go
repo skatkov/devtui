@@ -1,0 +1,90 @@
+package ui
+
+import (
+	"os"
+	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
+)
+
+// BaseFormModel provides shared lifecycle, key handling, and layout for huh-based TUI screens.
+type BaseFormModel struct {
+	Common      *CommonModel
+	Form        *huh.Form
+	Title       string
+	QuitOnInput bool
+}
+
+// NewBaseFormModel configures form with DevTUI's theme, accessibility env, and hidden inline help.
+func NewBaseFormModel(common *CommonModel, title string, form *huh.Form) BaseFormModel {
+	accessible, _ := strconv.ParseBool(os.Getenv("ACCESSIBLE"))
+	return BaseFormModel{
+		Common:      common,
+		Form:        form.WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithAccessible(accessible).WithShowHelp(false),
+		Title:       title,
+		QuitOnInput: true,
+	}
+}
+
+func (m BaseFormModel) Init() tea.Cmd {
+	return m.Form.Init()
+}
+
+// UpdateForm handles window resize, esc/q/ctrl+c, and forwards other messages to Form.
+// handled is true when a navigation or quit key short-circuited form processing.
+func (m *BaseFormModel) UpdateForm(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.Common.Width = msg.Width
+		m.Common.Height = msg.Height
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "esc":
+			return func() tea.Msg { return ReturnToListMsg{Common: m.Common} }, true
+		case "ctrl+c":
+			return tea.Quit, true
+		case "q":
+			if m.QuitOnInput {
+				return tea.Quit, true
+			}
+			if _, typing := m.Form.GetFocusedField().(*huh.Input); !typing {
+				return tea.Quit, true
+			}
+		}
+	}
+
+	form, cmd := m.Form.Update(msg)
+	if f, ok := form.(*huh.Form); ok {
+		m.Form = f
+	}
+	return cmd, false
+}
+
+// FormHeader renders the standard "DevTUI :: <Title>" header bar.
+func (m BaseFormModel) FormHeader() string {
+	return m.Common.Styles.Title.Render(lipgloss.JoinHorizontal(lipgloss.Left,
+		AppTitle,
+		" :: ",
+		lipgloss.NewStyle().Bold(true).Render(m.Title),
+	))
+}
+
+// RenderFormView renders the standard header, form body, and bottom-pinned short help.
+func (m BaseFormModel) RenderFormView() tea.View {
+	header := m.FormHeader()
+	v := strings.TrimSuffix(m.Form.View(), "\n\n")
+	form := lipgloss.NewStyle().Margin(1, 0).Render(v)
+	body := lipgloss.JoinVertical(
+		lipgloss.Top,
+		form,
+		lipgloss.PlaceVertical(
+			m.Common.Height-lipgloss.Height(header)-lipgloss.Height(form)-2,
+			lipgloss.Bottom,
+			m.Form.Help().ShortHelpView(m.Form.KeyBinds()),
+		),
+	)
+	return AltScreenView(m.Common.Styles.Base.Render(header + "\n" + body))
+}

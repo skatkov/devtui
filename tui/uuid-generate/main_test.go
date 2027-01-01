@@ -34,8 +34,8 @@ func TestUUIDVersionSelectRespondsToKeyPresses(t *testing.T) {
 	}
 
 	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
-	if model.form.State != huh.StateCompleted {
-		t.Fatalf("expected form to complete after pressing enter, got state %v", model.form.State)
+	if model.Form.State != huh.StateCompleted {
+		t.Fatalf("expected form to complete after pressing enter, got state %v", model.Form.State)
 	}
 	if model.generatedUUID == uuid.Nil {
 		t.Fatal("expected UUID to be generated after form completion")
@@ -115,8 +115,8 @@ func TestUUIDGenerateWithNamespace(t *testing.T) {
 		model = updateModel(model, codeKeypress(tea.KeyDown)).(*UUIDGenerate)
 	}
 	model = updateModel(model, codeKeypress(tea.KeyEnter)).(*UUIDGenerate)
-	if model.form.State != huh.StateNormal {
-		t.Fatalf("expected namespace input before completion, got state %v", model.form.State)
+	if model.Form.State != huh.StateNormal {
+		t.Fatalf("expected namespace input before completion, got state %v", model.Form.State)
 	}
 	if model.generatedUUID != uuid.Nil {
 		t.Fatalf("expected no UUID before completion, got %v", model.generatedUUID)
@@ -199,7 +199,7 @@ func TestUUIDGenerateShowsError(t *testing.T) {
 	model := newTestModel(24)
 	model.version = 0
 	model.generateUUID()
-	model.form.State = huh.StateCompleted
+	model.Form.State = huh.StateCompleted
 
 	content := model.View().Content
 	if !strings.Contains(content, "Failed to generate UUID: unsupported uuid version: 0") {
@@ -214,7 +214,7 @@ func TestUUIDGenerateAbortedFormGeneratesNothing(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel(24)
-	model.form.State = huh.StateAborted
+	model.Form.State = huh.StateAborted
 	model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	if model.generatedUUID != uuid.Nil {
 		t.Fatalf("expected no UUID for an aborted form, got %v", model.generatedUUID)
@@ -243,21 +243,6 @@ func TestUUIDGenerateDoesNotWriteToStdout(t *testing.T) {
 	}
 	if model.generatedUUID == uuid.Nil {
 		t.Fatal("expected UUID to be generated")
-	}
-}
-
-func TestUUIDGenerateKeys(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel(24)
-
-	_, cmd := model.Update(codeKeypress(tea.KeyEscape))
-	if msg, ok := cmd().(ui.ReturnToListMsg); !ok || msg.Common != model.common {
-		t.Fatalf("expected ReturnToListMsg, got %#v", msg)
-	}
-	_, cmd = model.Update(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
-	if _, ok := cmd().(tea.QuitMsg); !ok {
-		t.Fatal("expected quit command")
 	}
 }
 

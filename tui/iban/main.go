@@ -2,8 +2,6 @@ package iban
 
 import (
 	"fmt"
-	"os"
-	"strconv"
 	"strings"
 
 	"charm.land/huh/v2"
@@ -20,8 +18,7 @@ const Title = "IBAN Generator"
 type submittedMsg struct{}
 
 type IBANGenerate struct {
-	common        *ui.CommonModel
-	form          *huh.Form
+	ui.BaseFormModel
 	countryCode   string
 	generatedIBAN string
 	formattedIBAN string
@@ -147,10 +144,8 @@ func getCountryOptions() []huh.Option[string] {
 }
 
 func NewIBANGenerateModel(common *ui.CommonModel) *IBANGenerate {
-	m := IBANGenerate{common: common}
-	accessible, _ := strconv.ParseBool(os.Getenv("ACCESSIBLE"))
-
-	m.form = huh.NewForm(
+	m := &IBANGenerate{}
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("Select Country").
@@ -158,97 +153,51 @@ func NewIBANGenerateModel(common *ui.CommonModel) *IBANGenerate {
 				Height(10).
 				Value(&m.countryCode),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithAccessible(accessible).WithShowHelp(false)
-	m.form.SubmitCmd = func() tea.Msg { return submittedMsg{} }
+	)
+	m.BaseFormModel = ui.NewBaseFormModel(common, Title, form)
+	m.Form.SubmitCmd = func() tea.Msg { return submittedMsg{} }
 
-	return &m
-}
-
-func (m *IBANGenerate) Init() tea.Cmd {
-	return m.form.Init()
+	return m
 }
 
 func (m *IBANGenerate) View() tea.View {
-	s := m.common.Styles
-	header := s.Title.Render(lipgloss.JoinHorizontal(lipgloss.Left,
-		ui.AppTitle,
-		" :: ",
-		lipgloss.NewStyle().Bold(true).Render(Title),
-	))
-
-	switch m.form.State {
-	case huh.StateCompleted:
-		var rows [][]string
-
-		// Find country name for display
-		countryName := ""
-		for _, option := range getCountryOptions() {
-			if option.Value == m.countryCode {
-				countryName = strings.TrimPrefix(option.Key, m.countryCode+" - ")
-				break
-			}
-		}
-
-		rows = append(rows, []string{"Country", fmt.Sprintf("%s (%s)", countryName, m.countryCode)})
-
-		if m.error != "" {
-			rows = append(rows, []string{"Error", m.error})
-		} else {
-			rows = append(rows, []string{"IBAN", m.generatedIBAN})
-			rows = append(rows, []string{"IBAN (Formatted)", m.formattedIBAN})
-		}
-
-		tableOutput := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Rows(rows...)
-
-		results := lipgloss.NewStyle().Margin(1, 0).Render(tableOutput.String())
-		body := lipgloss.JoinVertical(lipgloss.Top, results)
-
-		return ui.AltScreenView(s.Base.Render(header + "\n" + body))
-	default:
-		v := strings.TrimSuffix(m.form.View(), "\n\n")
-		form := lipgloss.NewStyle().Margin(1, 0).Render(v)
-		body := lipgloss.JoinVertical(
-			lipgloss.Top,
-			form,
-			lipgloss.PlaceVertical(
-				m.common.Height-lipgloss.Height(header+"\n"+form)-2,
-				lipgloss.Bottom,
-				m.form.Help().ShortHelpView(m.form.KeyBinds()),
-			),
-		)
-		return ui.AltScreenView(s.Base.Render(header + "\n" + body))
+	if m.Form.State != huh.StateCompleted {
+		return m.RenderFormView()
 	}
+
+	var rows [][]string
+	countryName := ""
+	for _, option := range getCountryOptions() {
+		if option.Value == m.countryCode {
+			countryName = strings.TrimPrefix(option.Key, m.countryCode+" - ")
+			break
+		}
+	}
+
+	rows = append(rows, []string{"Country", fmt.Sprintf("%s (%s)", countryName, m.countryCode)})
+
+	if m.error != "" {
+		rows = append(rows, []string{"Error", m.error})
+	} else {
+		rows = append(rows, []string{"IBAN", m.generatedIBAN})
+		rows = append(rows, []string{"IBAN (Formatted)", m.formattedIBAN})
+	}
+
+	tableOutput := table.New().
+		Border(lipgloss.RoundedBorder()).
+		Width(100).
+		Rows(rows...)
+
+	results := lipgloss.NewStyle().Margin(1, 0).Render(tableOutput.String())
+	return ui.AltScreenView(m.Common.Styles.Base.Render(m.FormHeader() + "\n" + results))
 }
 
 func (m *IBANGenerate) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	// Window size is received when starting up and on every resize
-	case tea.WindowSizeMsg:
-		m.common.Width = msg.Width
-		m.common.Height = msg.Height
-	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "q", "ctrl+c":
-			return m, tea.Quit
-		case "esc":
-			return m, func() tea.Msg {
-				return ui.ReturnToListMsg{
-					Common: m.common,
-				}
-			}
-		}
-	case submittedMsg:
+	if _, ok := msg.(submittedMsg); ok {
 		m.generateIBAN()
 		return m, nil
 	}
-
-	form, cmd := m.form.Update(msg)
-	if f, ok := form.(*huh.Form); ok {
-		m.form = f
-	}
+	cmd, _ := m.UpdateForm(msg)
 	return m, cmd
 }
 

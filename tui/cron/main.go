@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
@@ -24,18 +23,16 @@ var cronPattern = regexp.MustCompile(`^(((\d+,)+\d+|(\d+(\/|-|#)\d+(\/\d+)?)|\d+
 var displayOptions = []cron.Option{cron.Use24HourTimeFormat(true)}
 
 type CronModel struct {
-	common         *ui.CommonModel
-	form           *huh.Form
+	ui.BaseFormModel
 	cronExpression string
 }
 
 func NewCronModel(common *ui.CommonModel) *CronModel {
 	m := &CronModel{
-		common:         common,
 		cronExpression: "*/5 * * * *",
 	}
 
-	m.form = huh.NewForm(
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Cron Expression").
@@ -44,7 +41,8 @@ func NewCronModel(common *ui.CommonModel) *CronModel {
 				Validate(validateCronExpression).
 				DescriptionFunc(m.description, &m.cronExpression),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithShowHelp(false)
+	)
+	m.BaseFormModel = ui.NewBaseFormModel(common, Title, form)
 
 	return m
 }
@@ -82,72 +80,29 @@ func (m *CronModel) description() string {
 	return valueStyle.Render(desc)
 }
 
-func (m *CronModel) Init() tea.Cmd {
-	return m.form.Init()
-}
-
 func (m *CronModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	// Window size is received when starting up and on every resize
-	case tea.WindowSizeMsg:
-		m.common.Width = msg.Width
-		m.common.Height = msg.Height
-	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "esc":
-			return m, func() tea.Msg {
-				return ui.ReturnToListMsg{
-					Common: m.common,
-				}
-			}
-		case "q", "ctrl+c":
-			return m, tea.Quit
-		}
-	}
-
-	form, cmd := m.form.Update(msg)
-	if f, ok := form.(*huh.Form); ok {
-		m.form = f
-	}
+	cmd, _ := m.UpdateForm(msg)
 	return m, cmd
 }
 
 func (m *CronModel) View() tea.View {
-	s := m.common.Styles
-	switch m.form.State {
-	case huh.StateCompleted:
-		desc, err := describeCron(m.cronExpression, displayOptions...)
-		if err != nil {
-			return ui.AltScreenView(lipgloss.NewStyle().Padding(2).
-				Render(fmt.Sprintf("Error parsing cron expression: %v", err)))
-		}
-		titleStyle := lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#FF69B4")).
-			Bold(true)
-
-		valueStyle := lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#87CEEB"))
-
-		output := titleStyle.Render(m.cronExpression) + " \n\n" + valueStyle.Render(desc)
-
-		return ui.AltScreenView(s.Base.Render(output))
-	default:
-		header := s.Title.Render(lipgloss.JoinHorizontal(lipgloss.Left,
-			ui.AppTitle,
-			" :: ",
-			lipgloss.NewStyle().Bold(true).Render(Title),
-		))
-		v := strings.TrimSuffix(m.form.View(), "\n\n")
-		form := lipgloss.NewStyle().Margin(1, 0).Render(v)
-		body := lipgloss.JoinVertical(
-			lipgloss.Top,
-			form,
-			lipgloss.PlaceVertical(
-				m.common.Height-lipgloss.Height(header)-lipgloss.Height(form)-2,
-				lipgloss.Bottom,
-				m.form.Help().ShortHelpView(m.form.KeyBinds()),
-			),
-		)
-		return ui.AltScreenView(s.Base.Render(header + "\n" + body))
+	if m.Form.State != huh.StateCompleted {
+		return m.RenderFormView()
 	}
+
+	desc, err := describeCron(m.cronExpression, displayOptions...)
+	if err != nil {
+		return ui.AltScreenView(lipgloss.NewStyle().Padding(2).
+			Render(fmt.Sprintf("Error parsing cron expression: %v", err)))
+	}
+	titleStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("#FF69B4")).
+		Bold(true)
+
+	valueStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("#87CEEB"))
+
+	output := titleStyle.Render(m.cronExpression) + " \n\n" + valueStyle.Render(desc)
+
+	return ui.AltScreenView(m.Common.Styles.Base.Render(output))
 }
