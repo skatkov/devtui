@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/go-xmlfmt/xmlfmt"
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
@@ -56,8 +56,7 @@ Input can be a string argument or piped from stdin.`,
 			return runPagerTUI(root.XMLPager, string(data))
 		}
 
-		result := xmlfmt.FormatXML(string(data),
-			xmlPrefix, xmlIndent, xmlNested)
+		result := format.XMLWithOptions(string(data), xmlPrefix, xmlIndent, xmlNested)
 
 		_, err = fmt.Fprintln(cmd.OutOrStdout(), result)
 		return err

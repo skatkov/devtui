@@ -3,7 +3,6 @@ package root
 import (
 	"strings"
 
-	"github.com/go-xmlfmt/xmlfmt"
 	"github.com/skatkov/devtui/internal/base64"
 	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/csv2json"
@@ -70,7 +69,7 @@ var (
 		Ext:       langXML,
 		Lexer:     langXML,
 		Keys:      ui.PagerKeys("copy formatted XML", "edit XML", "paste XML to format"),
-		Transform: infallible(func(s string) string { return xmlfmt.FormatXML(s, "\t", "  ") }),
+		Transform: infallible(format.XML),
 	}
 )
 
