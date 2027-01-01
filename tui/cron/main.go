@@ -39,9 +39,6 @@ var (
 
 var errCronFormat = errors.New("invalid cron expression format")
 
-// displayOptions configure the descriptions shown to the user.
-var displayOptions = []cron.Option{cron.Use24HourTimeFormat(true)}
-
 type CronModel struct {
 	ui.BaseFormModel
 	cronExpression string
@@ -109,12 +106,12 @@ func normalizeCron(expression string) (string, error) {
 	return strings.Join(fields, " "), nil
 }
 
-func describeCron(expression string, options ...cron.Option) (string, error) {
+func describeCron(expression string) (string, error) {
 	normalized, err := normalizeCron(expression)
 	if err != nil {
 		return "", err
 	}
-	expr, err := cron.NewDescriptor(options...)
+	expr, err := cron.NewDescriptor(cron.Use24HourTimeFormat(true))
 	if err != nil {
 		return "", err
 	}
@@ -132,7 +129,7 @@ func toDescription(expr *cron.ExpressionDescriptor, expression string) (desc str
 }
 
 func (m *CronModel) description() string {
-	desc, err := describeCron(m.cronExpression, displayOptions...)
+	desc, err := describeCron(m.cronExpression)
 	if err != nil {
 		return ""
 	}
@@ -151,7 +148,7 @@ func (m *CronModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *CronModel) View() tea.View {
 	switch m.Form.State {
 	case huh.StateCompleted:
-		desc, err := describeCron(m.cronExpression, displayOptions...)
+		desc, err := describeCron(m.cronExpression)
 		if err != nil {
 			return ui.AltScreenView(lipgloss.NewStyle().Padding(2).
 				Render(fmt.Sprintf("Error parsing cron expression: %v", err)))

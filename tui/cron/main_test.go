@@ -89,7 +89,7 @@ func TestDescribeCron(t *testing.T) {
 		t.Errorf("expected %q, got %q", "Every 5 minutes", desc)
 	}
 
-	desc, err = describeCron("0 9 * jan,MAR mon-wed,FRI", displayOptions...)
+	desc, err = describeCron("0 9 * jan,MAR mon-wed,FRI")
 	if err != nil {
 		t.Fatalf("describeCron() error = %v", err)
 	}
@@ -97,7 +97,7 @@ func TestDescribeCron(t *testing.T) {
 		t.Errorf("expected %q, got %q", want, desc)
 	}
 
-	desc, err = describeCron("0 9 * * FRIL", displayOptions...)
+	desc, err = describeCron("0 9 * * FRIL")
 	if err != nil {
 		t.Fatalf("describeCron() error = %v", err)
 	}
