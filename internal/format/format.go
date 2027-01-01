@@ -15,7 +15,12 @@ import (
 	"github.com/vektah/gqlparser/v2/formatter"
 	"github.com/vektah/gqlparser/v2/parser"
 	"github.com/yosssi/gohtml"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs()
+}
 
 // JSON indents JSON with 2 spaces; invalid input is returned unchanged.
 func JSON(content string) string {
@@ -52,16 +57,19 @@ func TOML(content string) (string, error) {
 
 // CSS formats CSS with 2-space indentation and trailing semicolons.
 func CSS(content string) (string, error) {
+	constrain.Needs(constrain.Clock, constrain.Fs)
 	return CSSWithOptions(content, 2, false, true)
 }
 
 // MinifyCSS minifies CSS by stripping whitespace and optional semicolons.
 func MinifyCSS(content string) (string, error) {
+	constrain.Needs(constrain.Clock, constrain.Fs)
 	return CSSWithOptions(content, 0, false, false)
 }
 
 // CSSWithOptions formats CSS with custom indent width, tab mode, and semicolon behavior.
 func CSSWithOptions(content string, indent int, tab, alwaysSemicolon bool) (string, error) {
+	constrain.Needs(constrain.Clock, constrain.Fs)
 	var buf bytes.Buffer
 	cssformat := csstool.NewCSSFormat(indent, tab, nil)
 	cssformat.AlwaysSemicolon = alwaysSemicolon
@@ -111,6 +119,8 @@ func XMLWithOptions(content, prefix, indent string, nested bool) string {
 
 // Markdown renders markdown for dark terminals, returning raw content on error.
 func Markdown(content string) string {
+	constrain.Needs(constrain.Clock, constrain.Env, constrain.Fs, constrain.Net, constrain.Proc)
+	constrain.Ensures(func(res string) bool { return len(content) > 0 || len(res) == 0 })
 	if content == "" {
 		return ""
 	}
