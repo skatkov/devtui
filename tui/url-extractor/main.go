@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/skatkov/devtui/internal/ui"
-	"mvdan.cc/xurls/v2"
+	"github.com/skatkov/devtui/internal/urlextractor"
 )
 
 const (
@@ -71,26 +71,7 @@ func (m URLExtractorModel) View() tea.View {
 
 func (m *URLExtractorModel) SetContent(content string) {
 	m.Content = content
-
-	// Extract URLs based on mode
-	var urls []string
-	if m.StrictMode {
-		urls = xurls.Strict().FindAllString(content, -1)
-	} else {
-		urls = xurls.Relaxed().FindAllString(content, -1)
-	}
-
-	// Remove duplicates while preserving order
-	seen := make(map[string]bool)
-	uniqueURLs := make([]string, 0, len(urls))
-	for _, url := range urls {
-		if !seen[url] {
-			seen[url] = true
-			uniqueURLs = append(uniqueURLs, url)
-		}
-	}
-
-	m.FormattedContent = strings.Join(uniqueURLs, "\n")
+	m.FormattedContent = strings.Join(urlextractor.Extract(content, m.StrictMode), "\n")
 	m.Viewport.SetContent(m.FormattedContent)
 }
 

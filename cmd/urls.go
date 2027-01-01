@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/skatkov/devtui/internal/input"
+	"github.com/skatkov/devtui/internal/urlextractor"
 	"github.com/spf13/cobra"
-	"mvdan.cc/xurls/v2"
 )
 
 var urlsCmd = &cobra.Command{
@@ -37,25 +37,7 @@ Input can be a string argument or piped from stdin.`,
 			return err
 		}
 
-		// Extract URLs based on mode
-		var urls []string
-		if urlsStrict {
-			urls = xurls.Strict().FindAllString(content, -1)
-		} else {
-			urls = xurls.Relaxed().FindAllString(content, -1)
-		}
-
-		// Remove duplicates while preserving order
-		seen := make(map[string]bool)
-		uniqueURLs := make([]string, 0, len(urls))
-		for _, url := range urls {
-			if !seen[url] {
-				seen[url] = true
-				uniqueURLs = append(uniqueURLs, url)
-			}
-		}
-
-		// Output results
+		uniqueURLs := urlextractor.Extract(content, urlsStrict)
 		if len(uniqueURLs) > 0 {
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), strings.Join(uniqueURLs, "\n"))
 		}
