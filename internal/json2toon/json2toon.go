@@ -6,7 +6,12 @@ import (
 	"strings"
 
 	"github.com/hannes-sistemica/toon"
+	"miren.dev/proof/constrain"
 )
+
+func _() {
+	constrain.Needs(constrain.Net)
+}
 
 // Convert converts JSON to TOON using toon's default two-space indent and comma delimiter.
 func Convert(jsonContent string) (string, error) {

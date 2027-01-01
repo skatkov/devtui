@@ -1,6 +1,13 @@
 package urlextractor
 
-import "mvdan.cc/xurls/v2"
+import (
+	"miren.dev/proof/constrain"
+	"mvdan.cc/xurls/v2"
+)
+
+func _() {
+	constrain.Needs()
+}
 
 // Extract returns deduplicated URLs found in content while preserving order.
 // When strict is true, only URLs with explicit schemes are matched.
