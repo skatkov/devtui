@@ -33,6 +33,12 @@ const (
 
 type PagerState int
 
+// KeyBinding describes a single keyboard shortcut shown in TUI help and docs.
+type KeyBinding struct {
+	Key         string
+	Description string
+}
+
 const (
 	PagerStateBrowse PagerState = iota
 	PagerStateStatusMessage

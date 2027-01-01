@@ -19,7 +19,7 @@ func Generate(rootCmd *cobra.Command) {
 
 	// Generate TUI documentation
 	fmt.Println("Generating TUI documentation...")
-	if err := GenerateTUIDocumentation(projectPath("tui"), filepath.Join(projectPath("site"), "tui")); err != nil {
+	if err := GenerateTUIDocumentation(filepath.Join(projectPath("site"), "tui")); err != nil {
 		log.Fatalf("Failed to generate TUI documentation: %v", err)
 	}
 

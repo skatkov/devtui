@@ -2,163 +2,32 @@ package generator
 
 import (
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
+
+	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/tui/root"
 )
 
 type TUIModule struct {
 	Name        string
 	Title       string
 	Description string
-	KeyBindings []KeyBinding
-	FilePath    string
+	KeyBindings []ui.KeyBinding
 }
 
-type KeyBinding struct {
-	Key         string
-	Description string
-}
-
-func extractTUIModules(tuiDir string) ([]TUIModule, error) {
-	var modules []TUIModule
-
-	entries, err := os.ReadDir(tuiDir)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-
-		modulePath := filepath.Join(tuiDir, entry.Name())
-		module, err := extractModuleInfo(modulePath, entry.Name())
-		if err != nil {
-			log.Printf("Warning: Failed to extract info for %s: %v", entry.Name(), err)
-			continue
-		}
-
-		if module != nil {
-			modules = append(modules, *module)
+func modulesFromCatalog(tools []root.ToolInfo) []TUIModule {
+	modules := make([]TUIModule, len(tools))
+	for i, tool := range tools {
+		modules[i] = TUIModule{
+			Name:        tool.Name,
+			Title:       tool.Title,
+			Description: generateDescriptionFromTitle(tool.Title),
+			KeyBindings: tool.KeyBindings,
 		}
 	}
-
-	// Sort modules alphabetically by title
-	slices.SortFunc(modules, func(a, b TUIModule) int {
-		return strings.Compare(a.Title, b.Title)
-	})
-
-	return modules, nil
-}
-
-func extractModuleInfo(modulePath, moduleName string) (*TUIModule, error) {
-	files, err := os.ReadDir(modulePath)
-	if err != nil {
-		return nil, err
-	}
-
-	var module *TUIModule
-
-	for _, file := range files {
-		if !strings.HasSuffix(file.Name(), ".go") {
-			continue
-		}
-
-		filePath := filepath.Join(modulePath, file.Name())
-		content, err := os.ReadFile(filePath)
-		if err != nil {
-			continue
-		}
-
-		fileContent := string(content)
-
-		// Extract title
-		// Matches both `const Title = "..."` and `Title = "..."` inside a const block
-		titleRegex := regexp.MustCompile(`(?m)^\s*(?:const\s+)?Title\s*=\s*"([^"]+)"`)
-		if matches := titleRegex.FindStringSubmatch(fileContent); matches != nil {
-			if module == nil {
-				module = &TUIModule{
-					Name:     moduleName,
-					FilePath: filePath,
-				}
-			}
-			module.Title = matches[1]
-		}
-
-		// Extract key bindings from helpView function
-		keyBindings := extractKeyBindings(fileContent)
-		if len(keyBindings) > 0 {
-			if module == nil {
-				module = &TUIModule{
-					Name:     moduleName,
-					FilePath: filePath,
-				}
-			}
-			module.KeyBindings = append(module.KeyBindings, keyBindings...)
-		}
-
-		// Extract description from comments or docstrings
-		description := extractDescription(module)
-		if description != "" {
-			if module == nil {
-				module = &TUIModule{
-					Name:     moduleName,
-					FilePath: filePath,
-				}
-			}
-			module.Description = description
-		}
-	}
-
-	return module, nil
-}
-
-func extractKeyBindings(content string) []KeyBinding {
-	var bindings []KeyBinding
-
-	// Look for col1 array definitions in helpView functions
-	col1Regex := regexp.MustCompile(`col1\s*:=\s*\[\]string\{[^}]+\}`)
-	col1Content := col1Regex.FindString(content)
-
-	// Extract individual string entries like "c              copy text"
-	entryRegex := regexp.MustCompile(`"([^"]+)"`)
-	entryMatches := entryRegex.FindAllStringSubmatch(col1Content, -1)
-
-	for _, match := range entryMatches {
-		entry := strings.TrimSpace(match[1])
-
-		// Split on multiple spaces to separate key from description
-		separator := regexp.MustCompile(`\s{2,}`).FindStringIndex(entry)
-		if separator == nil {
-			continue
-		}
-		key := entry[:separator[0]]
-		desc := entry[separator[1]:]
-
-		// Skip navigation keys and empty descriptions
-		if len(desc) > 3 && !strings.Contains(key, "↑") && !strings.Contains(key, "↓") && key != "k" && key != "j" {
-			bindings = append(bindings, KeyBinding{
-				Key:         key,
-				Description: desc,
-			})
-		}
-	}
-
-	return bindings
-}
-
-func extractDescription(module *TUIModule) string {
-	// Generate description based on title
-	if module != nil && module.Title != "" {
-		return generateDescriptionFromTitle(module.Title)
-	}
-
-	return ""
+	return modules
 }
 
 func generateDescriptionFromTitle(title string) string {
@@ -190,17 +59,14 @@ func generateDescriptionFromTitle(title string) string {
 }
 
 func generateTUIDocumentation(modules []TUIModule, sitePath string) error {
-	// Create tui directory if it doesn't exist
 	if err := os.MkdirAll(sitePath, 0o755); err != nil {
 		return err
 	}
 
-	// Generate index file
 	if err := generateIndexFile(sitePath); err != nil {
 		return err
 	}
 
-	// Generate individual module files
 	current := map[string]bool{"index.md": true}
 	for _, module := range modules {
 		if err := generateModuleFile(sitePath, module); err != nil {
@@ -304,18 +170,9 @@ description: %q
 	return os.WriteFile(filepath.Join(sitePath, filename), []byte(builder.String()), 0o644)
 }
 
-// GenerateTUIDocumentation writes a page per TUI module found in tuiDir into sitePath.
-func GenerateTUIDocumentation(tuiDir, sitePath string) error {
-	modules, err := extractTUIModules(tuiDir)
-	if err != nil {
-		return fmt.Errorf("failed to extract TUI modules: %w", err)
-	}
-
-	if len(modules) == 0 {
-		fmt.Println("No TUI modules found")
-		return nil
-	}
-
+// GenerateTUIDocumentation writes a page per registered TUI tool into sitePath.
+func GenerateTUIDocumentation(sitePath string) error {
+	modules := modulesFromCatalog(root.Catalog())
 	if err := generateTUIDocumentation(modules, sitePath); err != nil {
 		return fmt.Errorf("failed to generate TUI documentation: %w", err)
 	}

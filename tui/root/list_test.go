@@ -416,6 +416,31 @@ func stripANSI(s string) string {
 	return ansiPattern.ReplaceAllString(s, "")
 }
 
+func TestCatalog(t *testing.T) {
+	t.Parallel()
+
+	tools := Catalog()
+	if len(tools) != len(getMenuOptions(&ui.CommonModel{})) {
+		t.Fatalf("Catalog() len = %d, want %d", len(tools), len(getMenuOptions(&ui.CommonModel{})))
+	}
+	seen := map[string]ToolInfo{}
+	for i, tool := range tools {
+		if i > 0 && tools[i-1].Title > tool.Title {
+			t.Fatalf("Catalog() not sorted: %q before %q", tools[i-1].Title, tool.Title)
+		}
+		seen[tool.Name] = tool
+	}
+	if _, ok := seen["uuid-decode"]; !ok {
+		t.Fatal("expected docSlug uuid-decode in Catalog()")
+	}
+	if _, ok := seen["uuid-generate"]; !ok {
+		t.Fatal("expected docSlug uuid-generate in Catalog()")
+	}
+	if len(seen["json"].KeyBindings) == 0 {
+		t.Fatal("expected key bindings for json in Catalog()")
+	}
+}
+
 func sendsWindowSize(cmd tea.Cmd, want tea.WindowSizeMsg) bool {
 	batch, ok := cmd().(tea.BatchMsg)
 	if !ok {

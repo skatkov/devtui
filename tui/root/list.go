@@ -60,9 +60,35 @@ var (
 
 type MenuOption struct {
 	id         string
+	docSlug    string
 	title      string
+	keys       []ui.KeyBinding
 	model      func() tea.Model
 	usageCount int
+}
+
+// ToolInfo describes a registered TUI tool for documentation generation.
+type ToolInfo struct {
+	Name        string
+	Title       string
+	KeyBindings []ui.KeyBinding
+}
+
+// Catalog returns every registered TUI tool sorted alphabetically by title.
+func Catalog() []ToolInfo {
+	options := getMenuOptions(&ui.CommonModel{})
+	tools := make([]ToolInfo, len(options))
+	for i, opt := range options {
+		tools[i] = ToolInfo{
+			Name:        cmp.Or(opt.docSlug, opt.id),
+			Title:       opt.title,
+			KeyBindings: opt.keys,
+		}
+	}
+	slices.SortFunc(tools, func(a, b ToolInfo) int {
+		return cmp.Compare(a.Title, b.Title)
+	})
+	return tools
 }
 
 func (i MenuOption) FilterValue() string { return i.title }
@@ -97,17 +123,30 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "base64-encoder",
 			title: base64encoder.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy base64"},
+				{Key: "e", Description: "edit text"},
+				{Key: "v", Description: "paste text to encode"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return base64encoder.NewBase64Model(common) },
 		},
 		{
 			id:    "base64-decoder",
 			title: base64decoder.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy text"},
+				{Key: "e", Description: "edit base64"},
+				{Key: "v", Description: "paste base64 to decode"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return base64decoder.NewBase64Model(common) },
 		},
 		{
-			id:    "uuiddecode",
-			title: uuiddecode.Title,
-			model: func() tea.Model { return uuiddecode.NewUUIDDecodeModel(common) },
+			id:      "uuiddecode",
+			docSlug: "uuid-decode",
+			title:   uuiddecode.Title,
+			model:   func() tea.Model { return uuiddecode.NewUUIDDecodeModel(common) },
 		},
 		{
 			id:    "numbers",
@@ -115,9 +154,10 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			model: func() tea.Model { return numbers.NewNumberModel(common) },
 		},
 		{
-			id:    "uuidgenerate",
-			title: uuidgenerate.Title,
-			model: func() tea.Model { return uuidgenerate.NewUUIDGenerateModel(common) },
+			id:      "uuidgenerate",
+			docSlug: "uuid-generate",
+			title:   uuidgenerate.Title,
+			model:   func() tea.Model { return uuidgenerate.NewUUIDGenerateModel(common) },
 		},
 		{
 			id:    "iban",
@@ -132,91 +172,205 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "json",
 			title: js.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted JSON"},
+				{Key: "e", Description: "edit unformatted JSON"},
+				{Key: "v", Description: "paste unformatted JSON"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return js.NewJsonModel(common) },
 		},
 		{
 			id:    "yaml",
 			title: yaml.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted YAML"},
+				{Key: "e", Description: "edit unformatted YAML"},
+				{Key: "v", Description: "paste unformatted YAML"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return yaml.NewYamlModel(common) },
 		},
 		{
 			id:    "markdown",
 			title: markdown.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy rendered markdown"},
+				{Key: "e", Description: "edit markdown"},
+				{Key: "v", Description: "paste markdown"},
+				{Key: "q/ctrl+c", Description: "quit"},
+				{Key: "esc", Description: "return to menu"},
+			},
 			model: func() tea.Model { return markdown.NewMarkdownModel(common) },
 		},
 		{
 			id:    "jsonstruct",
 			title: jsonstruct.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy Go struct"},
+				{Key: "e", Description: "edit JSON"},
+				{Key: "v", Description: "paste JSON to convert"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return jsonstruct.NewJsonStructModel(common) },
 		},
 		{
 			id:    "yamlstruct",
 			title: yamlstruct.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy Go struct"},
+				{Key: "e", Description: "edit YAML"},
+				{Key: "v", Description: "paste YAML to convert"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return yamlstruct.NewYamlStructModel(common) },
 		},
 		{
 			id:    "csv2json",
 			title: csv2json.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy JSON"},
+				{Key: "e", Description: "edit CSV"},
+				{Key: "v", Description: "paste CSV to convert"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return csv2json.NewCSVJsonModel(common) },
 		},
 		{
 			id:    "toml2json",
 			title: toml2json.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy JSON"},
+				{Key: "e", Description: "edit TOML"},
+				{Key: "v", Description: "paste TOML to convert"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return toml2json.NewTomlJsonModel(common) },
 		},
 		{
 			id:    "json2toml",
 			title: json2toml.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy TOML"},
+				{Key: "e", Description: "edit JSON"},
+				{Key: "v", Description: "paste JSON to convert"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return json2toml.NewJsonTomlModel(common) },
 		},
 		{
 			id:    "json2toon",
 			title: json2toon.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy TOON"},
+				{Key: "e", Description: "edit JSON"},
+				{Key: "v", Description: "paste JSON to convert"},
+				{Key: "i", Description: "toggle indent"},
+				{Key: "l", Description: "toggle length marker"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return json2toon.NewJsonToonModel(common) },
 		},
 		{
 			id:    "toml",
 			title: toml.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted TOML"},
+				{Key: "e", Description: "edit TOML"},
+				{Key: "v", Description: "paste TOML to format"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return toml.NewTomlFormatModel(common) },
 		},
 		{
 			id:    "html",
 			title: html.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted HTML"},
+				{Key: "e", Description: "edit HTML"},
+				{Key: "v", Description: "paste HTML to format"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return html.NewHTMLFormatterModel(common) },
 		},
 		{
 			id:    "xml",
 			title: xml.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted XML"},
+				{Key: "e", Description: "edit XML"},
+				{Key: "v", Description: "paste XML to format"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return xml.NewXMLFormatterModel(common) },
 		},
 		{
 			id:    "css",
 			title: css.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted CSS"},
+				{Key: "e", Description: "edit CSS"},
+				{Key: "v", Description: "paste CSS to format"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return css.NewCSSFormatterModel(common) },
 		},
 		{
 			id:    "graphql-query",
 			title: graphqlquery.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy formatted GraphQL"},
+				{Key: "e", Description: "edit unformatted GraphQL"},
+				{Key: "v", Description: "paste unformatted GraphQL"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return graphqlquery.NewGraphQLQueryModel(common) },
 		},
 		{
 			id:    "csv2md",
 			title: csv2md.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy markdown"},
+				{Key: "e", Description: "edit"},
+				{Key: "v", Description: "paste to convert"},
+				{Key: "a", Description: "toggle column alignment"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return csv2md.NewCSV2MDModel(common) },
 		},
 		{
 			id:    "tsv2md",
 			title: tsv2md.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy markdown"},
+				{Key: "e", Description: "edit"},
+				{Key: "v", Description: "paste to convert"},
+				{Key: "a", Description: "toggle column alignment"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return tsv2md.NewTSV2MDModel(common) },
 		},
 		{
 			id:    "url-extractor",
 			title: urlextractor.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy URLs"},
+				{Key: "e", Description: "edit text"},
+				{Key: "v", Description: "paste text to extract"},
+				{Key: "s", Description: "toggle mode (strict/relaxed)"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return urlextractor.NewURLExtractorModel(common) },
 		},
 		{
 			id:    "jsonrepair",
 			title: jsonrepair.Title,
+			keys: []ui.KeyBinding{
+				{Key: "c", Description: "copy repaired JSON"},
+				{Key: "e", Description: "edit broken JSON"},
+				{Key: "v", Description: "paste broken JSON to repair"},
+				{Key: "q/ctrl+c", Description: "quit"},
+			},
 			model: func() tea.Model { return jsonrepair.NewJSONRepairModel(common) },
 		},
 	}
