@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/alecthomas/chroma/quick"
+	"github.com/alecthomas/chroma/v3/quick"
 	"github.com/skatkov/devtui/internal/editor"
 )
 
