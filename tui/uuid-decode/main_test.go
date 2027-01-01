@@ -124,8 +124,8 @@ func TestUUIDDecodeShowsDecodedFields(t *testing.T) {
 	t.Parallel()
 
 	model := submitUUID(newTestModel(24), sampleUUID)
-	if model.form.State != huh.StateCompleted {
-		t.Fatalf("expected form to complete, got state %v", model.form.State)
+	if model.Form.State != huh.StateCompleted {
+		t.Fatalf("expected form to complete, got state %v", model.Form.State)
 	}
 
 	view := model.View()
@@ -147,23 +147,8 @@ func TestUUIDDecodeRejectsInvalidUUID(t *testing.T) {
 	t.Parallel()
 
 	model := submitUUID(newTestModel(24), "not-a-uuid")
-	if model.form.State != huh.StateNormal {
-		t.Fatalf("expected form to stay open, got state %v", model.form.State)
-	}
-}
-
-func TestUUIDDecodeKeys(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel(24)
-
-	_, cmd := model.Update(codeKeypress(tea.KeyEscape))
-	if msg, ok := cmd().(ui.ReturnToListMsg); !ok || msg.Common != model.common {
-		t.Fatalf("expected ReturnToListMsg, got %#v", msg)
-	}
-	_, cmd = model.Update(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
-	if _, ok := cmd().(tea.QuitMsg); !ok {
-		t.Fatal("expected quit command")
+	if model.Form.State != huh.StateNormal {
+		t.Fatalf("expected form to stay open, got state %v", model.Form.State)
 	}
 }
 

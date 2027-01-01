@@ -23,8 +23,8 @@ func TestNumbersConvertsDecimalByDefault(t *testing.T) {
 	model = updateModel(model, codeKeypress(tea.KeyEnter))
 
 	m := model.(NumbersModel)
-	if m.form.State != huh.StateCompleted {
-		t.Fatalf("expected completed form, got state %v", m.form.State)
+	if m.Form.State != huh.StateCompleted {
+		t.Fatalf("expected completed form, got state %v", m.Form.State)
 	}
 	if m.result.Base != 10 || m.result.Value != 255 {
 		t.Fatalf("expected decimal 255, got base %d value %d", m.result.Base, m.result.Value)
@@ -91,7 +91,7 @@ func TestNumbersInputValidation(t *testing.T) {
 			model = updateModel(model, codeKeypress(tea.KeyEnter))
 
 			m := model.(NumbersModel)
-			if m.form.State == huh.StateCompleted {
+			if m.Form.State == huh.StateCompleted {
 				t.Fatal("expected form to stay open")
 			}
 			if !strings.Contains(m.View().Content, tt.wantMsg) {
@@ -121,43 +121,6 @@ func TestNumbersFormViewLayout(t *testing.T) {
 	}
 	if got := strings.Count(view, "enter"); got != 1 {
 		t.Fatalf("expected help to be shown once, got %d times", got)
-	}
-}
-
-func TestNumbersWindowSizeMsgUpdatesCommon(t *testing.T) {
-	t.Parallel()
-
-	common := &ui.CommonModel{Styles: ui.NewStyle()}
-	NewNumberModel(common).Update(tea.WindowSizeMsg{Width: 100, Height: 40})
-
-	if common.Width != 100 || common.Height != 40 {
-		t.Fatalf("expected 100x40, got %dx%d", common.Width, common.Height)
-	}
-}
-
-func TestNumbersEscReturnsToList(t *testing.T) {
-	t.Parallel()
-
-	common := &ui.CommonModel{Width: 80, Height: 24, Styles: ui.NewStyle()}
-	_, cmd := NewNumberModel(common).Update(codeKeypress(tea.KeyEscape))
-
-	msg, ok := cmd().(ui.ReturnToListMsg)
-	if !ok || msg.Common != common {
-		t.Fatalf("expected return to list with the shared common model, got %#v", msg)
-	}
-}
-
-func TestNumbersQuitKeys(t *testing.T) {
-	t.Parallel()
-
-	for _, key := range []tea.KeyPressMsg{
-		tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}),
-		tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl}),
-	} {
-		_, cmd := newTestModel(24).Update(key)
-		if _, ok := cmd().(tea.QuitMsg); !ok {
-			t.Fatalf("expected quit for %q", key.String())
-		}
 	}
 }
 

@@ -60,7 +60,7 @@ func TestIBANAbortedFormDoesNotGenerate(t *testing.T) {
 	t.Parallel()
 
 	model := newModel()
-	model.form.State = huh.StateAborted
+	model.Form.State = huh.StateAborted
 	model = updateModel(model, tea.WindowSizeMsg{Width: 80, Height: 24}).(*IBANGenerate)
 
 	if model.generatedIBAN != "" || model.error != "" {
@@ -73,8 +73,8 @@ func TestIBANGenerateForSelectedCountry(t *testing.T) {
 
 	model := updateModel(newModel(), codeKeypress(tea.KeyEnter)).(*IBANGenerate)
 
-	if model.form.State != huh.StateCompleted {
-		t.Fatalf("expected form to complete, got state %v", model.form.State)
+	if model.Form.State != huh.StateCompleted {
+		t.Fatalf("expected form to complete, got state %v", model.Form.State)
 	}
 	if !strings.HasPrefix(model.generatedIBAN, "AD") {
 		t.Errorf("expected AD IBAN, got %q", model.generatedIBAN)
@@ -133,7 +133,7 @@ func TestIBANViewShowsCountryName(t *testing.T) {
 	model := newModel()
 	model.countryCode = "GF"
 	model.generateIBAN()
-	model.form.State = huh.StateCompleted
+	model.Form.State = huh.StateCompleted
 
 	if view := model.View().Content; !strings.Contains(view, "French Guyana (GF)") {
 		t.Errorf("expected country name in view, got %q", view)
@@ -146,7 +146,7 @@ func TestIBANGenerateErrorIsShown(t *testing.T) {
 	model := newModel()
 	model.countryCode = "ZZ"
 	model.generateIBAN()
-	model.form.State = huh.StateCompleted
+	model.Form.State = huh.StateCompleted
 
 	if model.error != "Failed to generate IBAN: unsupported country code ZZ" {
 		t.Errorf("expected unsupported country error, got %q", model.error)

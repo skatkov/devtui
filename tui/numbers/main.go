@@ -3,9 +3,6 @@ package numbers
 import (
 	"errors"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
 
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
@@ -19,8 +16,7 @@ import (
 const Title = "Number Base Converter"
 
 type NumbersModel struct {
-	common *ui.CommonModel
-	form   *huh.Form
+	ui.BaseFormModel
 	base   numbers.Base
 	input  string
 	result numbers.Result
@@ -28,17 +24,15 @@ type NumbersModel struct {
 
 func NewNumberModel(common *ui.CommonModel) NumbersModel {
 	m := NumbersModel{
-		common: common,
-		base:   numbers.DefaultBase(),
+		base: numbers.DefaultBase(),
 	}
-	accessible, _ := strconv.ParseBool(os.Getenv("ACCESSIBLE"))
 
 	options := make([]huh.Option[numbers.Base], 0, len(numbers.Bases))
 	for _, base := range numbers.Bases {
 		options = append(options, huh.NewOption(base.Label, base))
 	}
 
-	m.form = huh.NewForm(
+	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewSelect[numbers.Base]().
 				Key("base").
@@ -58,89 +52,44 @@ func NewNumberModel(common *ui.CommonModel) NumbersModel {
 					return nil
 				}).Value(&m.input),
 		),
-	).WithTheme(huh.ThemeFunc(huh.ThemeCharm)).WithAccessible(accessible).WithShowHelp(false)
+	)
+	m.BaseFormModel = ui.NewBaseFormModel(common, Title, form)
 
 	return m
 }
 
-func (m NumbersModel) Init() tea.Cmd {
-	return m.form.Init()
-}
-
 func (m NumbersModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	// Window size is received when starting up and on every resize
-	case tea.WindowSizeMsg:
-		m.common.Width = msg.Width
-		m.common.Height = msg.Height
-	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "esc":
-			return m, func() tea.Msg {
-				return ui.ReturnToListMsg{
-					Common: m.common,
-				}
-			}
-		case "q", "ctrl+c":
-			return m, tea.Quit
+	cmd, handled := m.UpdateForm(msg)
+	if handled {
+		return m, cmd
+	}
+
+	if base, ok := m.Form.Get("base").(numbers.Base); ok {
+		result, err := numbers.Convert(m.Form.GetString("input"), base.Base)
+		if err == nil {
+			m.result = result
 		}
 	}
 
-	var cmds []tea.Cmd
-
-	// Process the form
-	form, cmd := m.form.Update(msg)
-	if f, ok := form.(*huh.Form); ok {
-		m.form = f
-
-		// The input is only stored once it passed validation
-		if base, ok := m.form.Get("base").(numbers.Base); ok {
-			result, err := numbers.Convert(m.form.GetString("input"), base.Base)
-			if err == nil {
-				m.result = result
-			}
-		}
-
-		cmds = append(cmds, cmd)
-	}
-
-	return m, tea.Batch(cmds...)
+	return m, cmd
 }
 
 func (m NumbersModel) View() tea.View {
-	s := m.common.Styles
-	switch m.form.State {
-	case huh.StateCompleted:
-		rows := make([][]string, len(m.result.Conversions))
-		for i, conversion := range m.result.Conversions {
-			rows[i] = []string{
-				conversion.Label,
-				conversion.Value,
-			}
-		}
-		t := table.New().
-			Border(lipgloss.RoundedBorder()).
-			Width(100).
-			Headers("Base", "Value").
-			Rows(rows...)
-		return ui.AltScreenView(s.Base.Render(t.String()))
-	default:
-		header := s.Title.Render(lipgloss.JoinHorizontal(lipgloss.Left,
-			ui.AppTitle,
-			" :: ",
-			lipgloss.NewStyle().Bold(true).Render(Title),
-		))
-		v := strings.TrimSuffix(m.form.View(), "\n\n")
-		form := lipgloss.NewStyle().Margin(1, 0).Render(v)
-		body := lipgloss.JoinVertical(
-			lipgloss.Top,
-			form,
-			lipgloss.PlaceVertical(
-				m.common.Height-(lipgloss.Height(header)+lipgloss.Height(form))-2,
-				lipgloss.Bottom,
-				m.form.Help().ShortHelpView(m.form.KeyBinds()),
-			),
-		)
-		return ui.AltScreenView(s.Base.Render(header + "\n" + body))
+	if m.Form.State != huh.StateCompleted {
+		return m.RenderFormView()
 	}
+
+	rows := make([][]string, len(m.result.Conversions))
+	for i, conversion := range m.result.Conversions {
+		rows[i] = []string{
+			conversion.Label,
+			conversion.Value,
+		}
+	}
+	t := table.New().
+		Border(lipgloss.RoundedBorder()).
+		Width(100).
+		Headers("Base", "Value").
+		Rows(rows...)
+	return ui.AltScreenView(m.Common.Styles.Base.Render(t.String()))
 }
