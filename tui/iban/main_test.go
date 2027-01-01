@@ -17,7 +17,7 @@ func TestIBANCountrySelectView(t *testing.T) {
 	t.Parallel()
 
 	model := newModel()
-	model = updateModel(model, tea.WindowSizeMsg{Width: 80, Height: 40}).(*IBANGenerate)
+	model = uitest.Update(model, tea.WindowSizeMsg{Width: 80, Height: 40}).(*IBANGenerate)
 	view := model.View().Content
 
 	if lipgloss.Height(view) != 40 {
@@ -46,7 +46,7 @@ func TestIBANCountrySelectView(t *testing.T) {
 func TestIBANCountrySelectDoesNotGenerateBeforeSubmit(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newModel(), codeKeypress(tea.KeyDown)).(*IBANGenerate)
+	model := uitest.Update(newModel(), uitest.Key(tea.KeyDown)).(*IBANGenerate)
 
 	if model.countryCode != "AE" {
 		t.Fatalf("expected AE to be highlighted, got %q", model.countryCode)
@@ -61,7 +61,7 @@ func TestIBANAbortedFormDoesNotGenerate(t *testing.T) {
 
 	model := newModel()
 	model.Form.State = huh.StateAborted
-	model = updateModel(model, tea.WindowSizeMsg{Width: 80, Height: 24}).(*IBANGenerate)
+	model = uitest.Update(model, tea.WindowSizeMsg{Width: 80, Height: 24}).(*IBANGenerate)
 
 	if model.generatedIBAN != "" || model.error != "" {
 		t.Errorf("expected nothing generated for an aborted form, got %q and error %q", model.generatedIBAN, model.error)
@@ -71,7 +71,7 @@ func TestIBANAbortedFormDoesNotGenerate(t *testing.T) {
 func TestIBANGenerateForSelectedCountry(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newModel(), codeKeypress(tea.KeyEnter)).(*IBANGenerate)
+	model := uitest.Update(newModel(), uitest.Key(tea.KeyEnter)).(*IBANGenerate)
 
 	if model.Form.State != huh.StateCompleted {
 		t.Fatalf("expected form to complete, got state %v", model.Form.State)
@@ -106,11 +106,11 @@ func TestIBANGenerateForSelectedCountry(t *testing.T) {
 func TestIBANKeepsIBANAfterCompletion(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newModel(), codeKeypress(tea.KeyEnter)).(*IBANGenerate)
+	model := uitest.Update(newModel(), uitest.Key(tea.KeyEnter)).(*IBANGenerate)
 	generated := model.generatedIBAN
 
-	model = updateModel(model, tea.WindowSizeMsg{Width: 100, Height: 30}).(*IBANGenerate)
-	model = updateModel(model, codeKeypress(tea.KeyDown)).(*IBANGenerate)
+	model = uitest.Update(model, tea.WindowSizeMsg{Width: 100, Height: 30}).(*IBANGenerate)
+	model = uitest.Update(model, uitest.Key(tea.KeyDown)).(*IBANGenerate)
 	if model.generatedIBAN != generated {
 		t.Fatalf("expected IBAN %q to stay, got %q", generated, model.generatedIBAN)
 	}
@@ -177,6 +177,3 @@ func newModel() *IBANGenerate {
 	model := NewIBANGenerateModel(common)
 	return uitest.Batch(model, model.Init()).(*IBANGenerate)
 }
-
-func updateModel(model tea.Model, msg tea.Msg) tea.Model { return uitest.Update(model, msg) }
-func codeKeypress(code rune) tea.KeyPressMsg             { return uitest.Key(code) }

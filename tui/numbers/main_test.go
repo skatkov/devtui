@@ -18,9 +18,9 @@ func TestNumbersConvertsDecimalByDefault(t *testing.T) {
 	t.Parallel()
 
 	model := newTestModel(30)
-	model = updateModel(model, codeKeypress(tea.KeyEnter))
-	model = typeText(model, "255")
-	model = updateModel(model, codeKeypress(tea.KeyEnter))
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+	model = uitest.Type(model, "255")
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
 
 	m := model.(NumbersModel)
 	if m.Form.State != huh.StateCompleted {
@@ -44,11 +44,11 @@ func TestNumbersBaseSelectionWrapsToHexadecimal(t *testing.T) {
 
 	model := newTestModel(30)
 	for range 3 {
-		model = updateModel(model, codeKeypress(tea.KeyUp))
+		model = uitest.Update(model, uitest.Key(tea.KeyUp))
 	}
-	model = updateModel(model, codeKeypress(tea.KeyEnter))
-	model = typeText(model, "ff")
-	model = updateModel(model, codeKeypress(tea.KeyEnter))
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+	model = uitest.Type(model, "ff")
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
 
 	m := model.(NumbersModel)
 	if m.result.Base != 16 || m.result.Value != 255 {
@@ -59,9 +59,9 @@ func TestNumbersBaseSelectionWrapsToHexadecimal(t *testing.T) {
 func TestNumbersPlaceholderNamesSelectedBase(t *testing.T) {
 	t.Parallel()
 
-	model := updateModel(newTestModel(30), tea.WindowSizeMsg{Width: 80, Height: 30})
-	model = updateModel(model, codeKeypress(tea.KeyUp))
-	model = updateModel(model, codeKeypress(tea.KeyEnter))
+	model := uitest.Update(newTestModel(30), tea.WindowSizeMsg{Width: 80, Height: 30})
+	model = uitest.Update(model, uitest.Key(tea.KeyUp))
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
 
 	view := ansiPattern.ReplaceAllString(model.View().Content, "")
 	if !strings.Contains(view, "Enter a Base 8 (octal) number") {
@@ -86,9 +86,9 @@ func TestNumbersInputValidation(t *testing.T) {
 			t.Parallel()
 
 			model := newTestModel(30)
-			model = updateModel(model, codeKeypress(tea.KeyEnter))
-			model = typeText(model, tt.input)
-			model = updateModel(model, codeKeypress(tea.KeyEnter))
+			model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+			model = uitest.Type(model, tt.input)
+			model = uitest.Update(model, uitest.Key(tea.KeyEnter))
 
 			m := model.(NumbersModel)
 			if m.Form.State == huh.StateCompleted {
@@ -105,7 +105,3 @@ func newTestModel(height int) tea.Model {
 	model := NewNumberModel(&ui.CommonModel{Width: 80, Height: height, Styles: ui.NewStyle()})
 	return uitest.Batch(model, model.Init())
 }
-
-func updateModel(model tea.Model, msg tea.Msg) tea.Model { return uitest.Update(model, msg) }
-func codeKeypress(code rune) tea.KeyPressMsg             { return uitest.Key(code) }
-func typeText(model tea.Model, text string) tea.Model    { return uitest.Type(model, text) }
