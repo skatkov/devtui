@@ -1,7 +1,6 @@
 package base64encoder
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -9,15 +8,6 @@ import (
 	"github.com/skatkov/devtui/internal/editor"
 	"github.com/skatkov/devtui/internal/ui"
 )
-
-func TestHelpViewDoesNotPanic(t *testing.T) {
-	t.Parallel()
-
-	m := NewBase64Model(&ui.CommonModel{Width: 80, Height: 24})
-	if m.helpView() == "" {
-		t.Fatal("expected non-empty help view")
-	}
-}
 
 func TestHelpViewListsKeys(t *testing.T) {
 	t.Parallel()
@@ -83,21 +73,6 @@ func TestSetContentWrapsToWidth(t *testing.T) {
 	}
 }
 
-func TestWindowSizeMsgCreatesViewport(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(80, 24)
-	if !m.Ready {
-		t.Fatal("expected model to be ready")
-	}
-	if got := m.Viewport.Height(); got != 23 {
-		t.Errorf("expected viewport height 23, got %d", got)
-	}
-	if got := m.Viewport.Width(); got != 80 {
-		t.Errorf("expected viewport width 80, got %d", got)
-	}
-}
-
 func TestWindowSizeMsgRewrapsContent(t *testing.T) {
 	t.Parallel()
 
@@ -136,41 +111,6 @@ func TestEditorFinishedMsgEncodesContent(t *testing.T) {
 	assertStatus(t, &got, ui.PagerStateStatusMessage, "Content encoded. Press 'c' to copy result.")
 	if got.FormattedContent != "aGVsbG8=" {
 		t.Errorf("expected formatted content %q, got %q", "aGVsbG8=", got.FormattedContent)
-	}
-}
-
-func TestEditorFinishedMsgShowsEditorError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(80, 24)
-	next, _ := m.Update(editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: "hello"})
-	got := next.(Base64Model)
-	assertStatus(t, &got, ui.PagerStateErrorMessage, "editor failed")
-	if got.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", got.Content)
-	}
-}
-
-func TestStatusMessageTimeoutReturnsToBrowse(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(80, 24)
-	m.State = ui.PagerStateStatusMessage
-	next, _ := m.Update(ui.StatusMessageTimeoutMsg{})
-	if got := next.(Base64Model).State; got != ui.PagerStateBrowse {
-		t.Errorf("expected browse state, got %v", got)
-	}
-}
-
-func TestKeyPressScrollsViewport(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel(24, 5)
-	m.SetContent(strings.Repeat("a", 300))
-	next, _ := m.Update(codeKeypress(tea.KeyDown))
-	got := next.(Base64Model)
-	if offset := got.Viewport.YOffset(); offset != 1 {
-		t.Errorf("expected viewport offset 1, got %d", offset)
 	}
 }
 

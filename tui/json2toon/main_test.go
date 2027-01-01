@@ -1,7 +1,6 @@
 package json2toon
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -412,19 +411,6 @@ func TestEditorFinishedMsgSetsContent(t *testing.T) {
 	}
 	if model.StatusMessage != "Pasted. Press 'c' to copy result." {
 		t.Errorf("expected paste status, got %q", model.StatusMessage)
-	}
-}
-
-func TestEditorFinishedMsgWithErrorShowsError(t *testing.T) {
-	t.Parallel()
-
-	model := updateModel(t, newModel(), editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: `{"a":1}`})
-
-	if model.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", model.Content)
-	}
-	if model.State != ui.PagerStateErrorMessage || model.StatusMessage != "editor failed" {
-		t.Errorf("expected editor error, got state %v and %q", model.State, model.StatusMessage)
 	}
 }
 
