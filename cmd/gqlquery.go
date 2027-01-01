@@ -2,15 +2,12 @@ package cmd
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/skatkov/devtui/internal/cmderror"
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/formatter"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 var gqlfmtCmd = &cobra.Command{
@@ -64,36 +61,12 @@ or piped from stdin.`,
 			return runPagerTUI(root.GraphQLPager, string(data))
 		}
 
-		// Parse the GraphQL query
 		inputStr := string(data)
-		query, err := parser.ParseQuery(&ast.Source{
-			Input: inputStr,
-			Name:  "stdin",
-		})
+		result, err := format.GraphQLWithOptions(inputStr, gqlIndentString, gqlWithComments)
 		if err != nil {
 			return cmderror.FormatParseError("gqlquery", inputStr, err)
 		}
 
-		// Configure formatter options
-		var opts []formatter.FormatterOption
-
-		// Add indent option
-		if gqlIndentString != "" {
-			opts = append(opts, formatter.WithIndent(gqlIndentString))
-		}
-
-		// Include comments if requested
-		if gqlWithComments {
-			opts = append(opts, formatter.WithComments())
-		}
-
-		// Format the query
-		var buf strings.Builder
-		f := formatter.NewFormatter(&buf, opts...)
-		f.FormatQueryDocument(query)
-		result := buf.String()
-
-		// Write the result to stdout
 		_, err = fmt.Fprintln(cmd.OutOrStdout(), result)
 		return err
 	},

@@ -9,6 +9,7 @@ import (
 	jsonrepair "github.com/RealAlexandreAI/json-repair"
 	"github.com/charmbracelet/glamour"
 	"github.com/client9/csstool"
+	"github.com/go-xmlfmt/xmlfmt"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
@@ -51,17 +52,18 @@ func TOML(content string) (string, error) {
 
 // CSS formats CSS with 2-space indentation and trailing semicolons.
 func CSS(content string) (string, error) {
-	return formatCSS(content, 2, true)
+	return CSSWithOptions(content, 2, false, true)
 }
 
 // MinifyCSS minifies CSS by stripping whitespace and optional semicolons.
 func MinifyCSS(content string) (string, error) {
-	return formatCSS(content, 0, false)
+	return CSSWithOptions(content, 0, false, false)
 }
 
-func formatCSS(content string, indent int, alwaysSemicolon bool) (string, error) {
+// CSSWithOptions formats CSS with custom indent width, tab mode, and semicolon behavior.
+func CSSWithOptions(content string, indent int, tab, alwaysSemicolon bool) (string, error) {
 	var buf bytes.Buffer
-	cssformat := csstool.NewCSSFormat(indent, false, nil)
+	cssformat := csstool.NewCSSFormat(indent, tab, nil)
 	cssformat.AlwaysSemicolon = alwaysSemicolon
 	if err := cssformat.Format(strings.NewReader(content), &buf); err != nil {
 		return "", err
@@ -71,18 +73,40 @@ func formatCSS(content string, indent int, alwaysSemicolon bool) (string, error)
 
 // GraphQL parses and formats a GraphQL query document.
 func GraphQL(content string) (string, error) {
-	query, err := parser.ParseQuery(&ast.Source{Input: content})
+	return GraphQLWithOptions(content, "", false)
+}
+
+// GraphQLWithOptions parses and formats a GraphQL query document with custom indent and comments.
+func GraphQLWithOptions(content, indent string, withComments bool) (string, error) {
+	query, err := parser.ParseQuery(&ast.Source{Input: content, Name: "stdin"})
 	if err != nil {
 		return "", err
 	}
-	var buf bytes.Buffer
-	formatter.NewFormatter(&buf).FormatQueryDocument(query)
+	var opts []formatter.FormatterOption
+	if indent != "" {
+		opts = append(opts, formatter.WithIndent(indent))
+	}
+	if withComments {
+		opts = append(opts, formatter.WithComments())
+	}
+	var buf strings.Builder
+	formatter.NewFormatter(&buf, opts...).FormatQueryDocument(query)
 	return buf.String(), nil
 }
 
 // HTML formats HTML content with consistent indentation.
 func HTML(content string) string {
 	return gohtml.Format(content)
+}
+
+// XML formats XML with a tab prefix and 2-space indentation.
+func XML(content string) string {
+	return XMLWithOptions(content, "\t", "  ", false)
+}
+
+// XMLWithOptions formats XML with custom prefix, indentation, and comment nesting.
+func XMLWithOptions(content, prefix, indent string, nested bool) string {
+	return xmlfmt.FormatXML(content, prefix, indent, nested)
 }
 
 // Markdown renders markdown for dark terminals, returning raw content on error.

@@ -1,9 +1,9 @@
 package cmd
 
 import (
-	"bytes"
+	"fmt"
 
-	"github.com/client9/csstool"
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
@@ -41,25 +41,21 @@ custom spacing. Input can be a string argument or piped from stdin.`,
   curl -s https://example.com/styles.css | devtui cssfmt`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		if flagTui {
-			data, err := input.ReadBytesFromArgsOrStdin(cmd, args)
-			if err != nil {
-				return err
-			}
-
-			return runPagerTUI(root.CSSPager, string(data))
-		}
-
-		cssformat := csstool.NewCSSFormat(flagIndent, flagTab, nil)
-		cssformat.AlwaysSemicolon = flagSemicolon
-
 		data, err := input.ReadBytesFromArgsOrStdin(cmd, args)
 		if err != nil {
 			return err
 		}
 
-		// csstool reports neither parse nor write errors, so there is no parse error to explain.
-		return cssformat.Format(bytes.NewReader(data), cmd.OutOrStdout())
+		if flagTui {
+			return runPagerTUI(root.CSSPager, string(data))
+		}
+
+		result, err := format.CSSWithOptions(string(data), flagIndent, flagTab, flagSemicolon)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprint(cmd.OutOrStdout(), result)
+		return err
 	},
 }
 

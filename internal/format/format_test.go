@@ -60,20 +60,47 @@ func TestCSS(t *testing.T) {
 	if want := "a{color:red;margin:0}b{x:y}"; minGot != want {
 		t.Fatalf("MinifyCSS() = %q, want %q", minGot, want)
 	}
+	tabGot, err := CSSWithOptions("a{color:red}", 4, true, false)
+	if err != nil {
+		t.Fatalf("CSSWithOptions() error = %v", err)
+	}
+	if want := "a {\n\tcolor: red\n}\n"; tabGot != want {
+		t.Fatalf("CSSWithOptions() = %q, want %q", tabGot, want)
+	}
 }
 
 func TestGraphQL(t *testing.T) {
 	t.Parallel()
 
-	got, err := GraphQL("{ a { b } }")
+	got, err := GraphQL("query {\n# hi\na { b }\n}")
 	if err != nil {
 		t.Fatalf("GraphQL() error = %v", err)
 	}
 	if want := "query {\n\ta {\n\t\tb\n\t}\n}\n"; got != want {
 		t.Fatalf("GraphQL() = %q, want %q", got, want)
 	}
+	withOpts, err := GraphQLWithOptions("query {\n# hi\na { b }\n}", "  ", true)
+	if err != nil {
+		t.Fatalf("GraphQLWithOptions() error = %v", err)
+	}
+	if !strings.Contains(withOpts, "# hi") || !strings.Contains(withOpts, "\n  a {\n    b\n") {
+		t.Fatalf("GraphQLWithOptions() = %q", withOpts)
+	}
 	if _, err := GraphQL("query {"); err == nil {
 		t.Fatal("expected error for invalid GraphQL")
+	}
+}
+
+func TestXML(t *testing.T) {
+	t.Parallel()
+
+	const sample = "<a><!-- <c/> --></a>"
+	if got, want := XML(sample), "\t\n\t<a>\n\t  <!-- <c/> -->\n\t</a>"; got != want {
+		t.Fatalf("XML() = %q, want %q", got, want)
+	}
+	nested := XMLWithOptions(sample, "", "  ", true)
+	if nested == XMLWithOptions(sample, "", "  ", false) {
+		t.Fatalf("expected nested XML to differ, got %q", nested)
 	}
 }
 
