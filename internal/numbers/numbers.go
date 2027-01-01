@@ -59,6 +59,7 @@ func Parse(input string, base int) (int64, error) {
 
 // Convert converts the input into supported bases.
 func Convert(input string, base int) (Result, error) {
+	constrain.Ensures(func(res Result, err error) bool { return err != nil || len(res.Conversions) == len(Bases) })
 	value, err := Parse(input, base)
 	if err != nil {
 		return Result{}, err
