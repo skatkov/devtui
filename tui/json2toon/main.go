@@ -91,8 +91,7 @@ func (m *JsonToonModel) SetContent(content string) error {
 	if err != nil {
 		return fmt.Errorf("error converting JSON to TOON: %v", err)
 	}
-	m.FormattedContent = toonStr
-	m.Viewport.SetContent(m.FormattedContent)
+	m.SetHighlightedContent(toonStr, "toon")
 	return nil
 }
 
