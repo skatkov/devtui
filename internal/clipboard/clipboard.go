@@ -43,6 +43,7 @@ func Paste() (string, error) {
 func enhanceError(originalErr error, operation, goos, sessionType string) error {
 	constrain.Needs()
 	constrain.Requires(func() bool { return originalErr != nil })
+	constrain.Ensures(func(res error) bool { return res != nil })
 	if goos != "linux" {
 		// On non-Linux systems, return the original error
 		return fmt.Errorf("clipboard %s failed: %w", operation, originalErr)

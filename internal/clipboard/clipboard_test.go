@@ -26,9 +26,6 @@ func TestEnhanceError(t *testing.T) {
 			t.Parallel()
 
 			original := errors.New("exec: not found")
-			if original == nil {
-				t.Fatal("expected non-nil error")
-			}
 			err := enhanceError(original, "copy", tt.goos, tt.sessionType)
 			if err.Error() != tt.want {
 				t.Fatalf("enhanceError() = %q, want %q", err.Error(), tt.want)
@@ -41,9 +38,6 @@ func TestEnhanceErrorWrapsOriginalOutsideLinux(t *testing.T) {
 	t.Parallel()
 
 	original := errors.New("exec: not found")
-	if original == nil {
-		t.Fatal("expected non-nil error")
-	}
 	if err := enhanceError(original, "paste", "darwin", ""); !errors.Is(err, original) {
 		t.Fatalf("expected %v to wrap %v", err, original)
 	}

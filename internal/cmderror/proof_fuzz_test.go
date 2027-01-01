@@ -3,6 +3,7 @@
 package cmderror
 
 import (
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -20,7 +21,7 @@ func FuzzProofLooksLikeFilePath(proofF *testing.F) {
 		input := proofA0
 		defer func() {
 			if r := recover(); r != nil {
-				proofT.Skip("panicked, which the contract allows:", r)
+				proofT.Errorf("LooksLikeFilePath panicked, which breaks its NoPanic: %v\n%s", r, debug.Stack())
 			}
 		}()
 		proofR0 := LooksLikeFilePath(input)

@@ -20,6 +20,7 @@ var knownExtensions = [...]string{
 
 func LooksLikeFilePath(input string) bool {
 	constrain.Ensures(func(ok bool) bool { return !ok || len(input) <= 500 })
+	constrain.NoPanic()
 	constrain.NoWrite()
 	if len(input) > 500 {
 		return false
@@ -40,6 +41,7 @@ func LooksLikeFilePath(input string) bool {
 
 func FormatParseError(command, input string, err error) error {
 	constrain.Requires(func() bool { return err != nil })
+	constrain.Ensures(func(res error) bool { return res != nil })
 	if !LooksLikeFilePath(input) {
 		return err
 	}
