@@ -219,5 +219,9 @@ var simplePagers = map[string]ui.PagerConfig{
 
 // NewPager returns a configured SimplePager for a registered pager tool ID.
 func NewPager(id string, common *ui.CommonModel) ui.SimplePager {
-	return ui.NewSimplePager(common, simplePagers[id])
+	cfg, ok := simplePagers[id]
+	if !ok {
+		panic("unknown pager: " + id)
+	}
+	return ui.NewSimplePager(common, cfg)
 }
