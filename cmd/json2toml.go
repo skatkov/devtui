@@ -5,9 +5,10 @@ import (
 	"fmt"
 
 	"github.com/skatkov/devtui/internal/cmderror"
+	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/internal/ui"
-	"github.com/skatkov/devtui/tui/json2toml"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 )
 
@@ -50,7 +51,7 @@ results in an interactive terminal interface.`,
 		if json2tomlTUI {
 			common := &ui.CommonModel{}
 
-			model := json2toml.NewJsonTomlModel(common)
+			model := root.NewPager("json2toml", common)
 			err = model.SetContent(string(data))
 			if err != nil {
 				return err
@@ -60,7 +61,7 @@ results in an interactive terminal interface.`,
 		}
 
 		inputStr := string(data)
-		result, err := json2toml.Convert(inputStr)
+		result, err := converter.JSONToTOML(inputStr)
 		if err != nil {
 			return cmderror.FormatParseError("json2toml", inputStr, err)
 		}

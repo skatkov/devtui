@@ -6,7 +6,7 @@ import (
 	"github.com/client9/csstool"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/internal/ui"
-	"github.com/skatkov/devtui/tui/css"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 )
 
@@ -50,7 +50,7 @@ custom spacing. Input can be a string argument or piped from stdin.`,
 
 			common := &ui.CommonModel{}
 
-			model := css.NewCSSFormatterModel(common)
+			model := root.NewPager("css", common)
 			err = model.SetContent(string(data))
 			if err != nil {
 				return err

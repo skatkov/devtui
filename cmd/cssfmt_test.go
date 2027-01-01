@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/skatkov/devtui/tui/css"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 const cssfmtInput = "a{color:red;margin:0}"
@@ -67,9 +67,9 @@ func TestCssfmtCmdTUI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	m, ok := (*model).(css.CSSFormatterModel)
+	m, ok := (*model).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected css.CSSFormatterModel, got %T", *model)
+		t.Fatalf("expected ui.SimplePager, got %T", *model)
 	}
 	if want := "a {\n  color: red;\n  margin: 0;\n}\n"; m.FormattedContent != want {
 		t.Fatalf("expected formatted content %q, got %q", want, m.FormattedContent)

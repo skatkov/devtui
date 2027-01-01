@@ -15,30 +15,15 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/adrg/xdg"
 	"github.com/skatkov/devtui/internal/ui"
-	base64decoder "github.com/skatkov/devtui/tui/base64-decoder"
 	base64encoder "github.com/skatkov/devtui/tui/base64-encoder"
 	cron "github.com/skatkov/devtui/tui/cron"
-	"github.com/skatkov/devtui/tui/css"
-	"github.com/skatkov/devtui/tui/csv2json"
 	"github.com/skatkov/devtui/tui/csv2md"
-	graphqlquery "github.com/skatkov/devtui/tui/graphql-query"
-	"github.com/skatkov/devtui/tui/html"
 	"github.com/skatkov/devtui/tui/iban"
-	js "github.com/skatkov/devtui/tui/json"
-	"github.com/skatkov/devtui/tui/json2toml"
 	"github.com/skatkov/devtui/tui/json2toon"
-	"github.com/skatkov/devtui/tui/jsonrepair"
-	"github.com/skatkov/devtui/tui/jsonstruct"
-	"github.com/skatkov/devtui/tui/markdown"
 	"github.com/skatkov/devtui/tui/numbers"
-	"github.com/skatkov/devtui/tui/toml"
-	"github.com/skatkov/devtui/tui/toml2json"
 	urlextractor "github.com/skatkov/devtui/tui/url-extractor"
 	uuiddecode "github.com/skatkov/devtui/tui/uuid-decode"
 	uuidgenerate "github.com/skatkov/devtui/tui/uuid-generate"
-	"github.com/skatkov/devtui/tui/xml"
-	"github.com/skatkov/devtui/tui/yaml"
-	"github.com/skatkov/devtui/tui/yamlstruct"
 )
 
 const listHeight = 15
@@ -117,6 +102,16 @@ func (d itemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 	_, _ = fmt.Fprint(w, fn(str))
 }
 
+func pagerOption(common *ui.CommonModel, id string) MenuOption {
+	cfg := simplePagers[id]
+	return MenuOption{
+		id:    id,
+		title: cfg.Title,
+		keys:  cfg.Keys,
+		model: func() tea.Model { return ui.NewSimplePager(common, cfg) },
+	}
+}
+
 func getMenuOptions(common *ui.CommonModel) []MenuOption {
 	return []MenuOption{
 		{
@@ -130,17 +125,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			},
 			model: func() tea.Model { return base64encoder.NewBase64Model(common) },
 		},
-		{
-			id:    "base64-decoder",
-			title: base64decoder.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy text"},
-				{Key: "e", Description: "edit base64"},
-				{Key: "v", Description: "paste base64 to decode"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return base64decoder.NewBase64Model(common) },
-		},
+		pagerOption(common, "base64-decoder"),
 		{
 			id:      "uuiddecode",
 			docSlug: "uuid-decode",
@@ -168,95 +153,14 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			title: cron.Title,
 			model: func() tea.Model { return cron.NewCronModel(common) },
 		},
-		{
-			id:    "json",
-			title: js.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted JSON"},
-				{Key: "e", Description: "edit unformatted JSON"},
-				{Key: "v", Description: "paste unformatted JSON"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return js.NewJsonModel(common) },
-		},
-		{
-			id:    "yaml",
-			title: yaml.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted YAML"},
-				{Key: "e", Description: "edit unformatted YAML"},
-				{Key: "v", Description: "paste unformatted YAML"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return yaml.NewYamlModel(common) },
-		},
-		{
-			id:    "markdown",
-			title: markdown.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy rendered markdown"},
-				{Key: "e", Description: "edit markdown"},
-				{Key: "v", Description: "paste markdown"},
-				{Key: "q/ctrl+c", Description: "quit"},
-				{Key: "esc", Description: "return to menu"},
-			},
-			model: func() tea.Model { return markdown.NewMarkdownModel(common) },
-		},
-		{
-			id:    "jsonstruct",
-			title: jsonstruct.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy Go struct"},
-				{Key: "e", Description: "edit JSON"},
-				{Key: "v", Description: "paste JSON to convert"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return jsonstruct.NewJsonStructModel(common) },
-		},
-		{
-			id:    "yamlstruct",
-			title: yamlstruct.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy Go struct"},
-				{Key: "e", Description: "edit YAML"},
-				{Key: "v", Description: "paste YAML to convert"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return yamlstruct.NewYamlStructModel(common) },
-		},
-		{
-			id:    "csv2json",
-			title: csv2json.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy JSON"},
-				{Key: "e", Description: "edit CSV"},
-				{Key: "v", Description: "paste CSV to convert"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return csv2json.NewCSVJsonModel(common) },
-		},
-		{
-			id:    "toml2json",
-			title: toml2json.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy JSON"},
-				{Key: "e", Description: "edit TOML"},
-				{Key: "v", Description: "paste TOML to convert"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return toml2json.NewTomlJsonModel(common) },
-		},
-		{
-			id:    "json2toml",
-			title: json2toml.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy TOML"},
-				{Key: "e", Description: "edit JSON"},
-				{Key: "v", Description: "paste JSON to convert"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return json2toml.NewJsonTomlModel(common) },
-		},
+		pagerOption(common, "json"),
+		pagerOption(common, "yaml"),
+		pagerOption(common, "markdown"),
+		pagerOption(common, "jsonstruct"),
+		pagerOption(common, "yamlstruct"),
+		pagerOption(common, "csv2json"),
+		pagerOption(common, "toml2json"),
+		pagerOption(common, "json2toml"),
 		{
 			id:    "json2toon",
 			title: json2toon.Title,
@@ -270,61 +174,11 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			},
 			model: func() tea.Model { return json2toon.NewJsonToonModel(common) },
 		},
-		{
-			id:    "toml",
-			title: toml.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted TOML"},
-				{Key: "e", Description: "edit TOML"},
-				{Key: "v", Description: "paste TOML to format"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return toml.NewTomlFormatModel(common) },
-		},
-		{
-			id:    "html",
-			title: html.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted HTML"},
-				{Key: "e", Description: "edit HTML"},
-				{Key: "v", Description: "paste HTML to format"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return html.NewHTMLFormatterModel(common) },
-		},
-		{
-			id:    "xml",
-			title: xml.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted XML"},
-				{Key: "e", Description: "edit XML"},
-				{Key: "v", Description: "paste XML to format"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return xml.NewXMLFormatterModel(common) },
-		},
-		{
-			id:    "css",
-			title: css.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted CSS"},
-				{Key: "e", Description: "edit CSS"},
-				{Key: "v", Description: "paste CSS to format"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return css.NewCSSFormatterModel(common) },
-		},
-		{
-			id:    "graphql-query",
-			title: graphqlquery.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy formatted GraphQL"},
-				{Key: "e", Description: "edit unformatted GraphQL"},
-				{Key: "v", Description: "paste unformatted GraphQL"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return graphqlquery.NewGraphQLQueryModel(common) },
-		},
+		pagerOption(common, "toml"),
+		pagerOption(common, "html"),
+		pagerOption(common, "xml"),
+		pagerOption(common, "css"),
+		pagerOption(common, "graphql-query"),
 		{
 			id:    "csv2md",
 			title: csv2md.Title,
@@ -363,17 +217,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 			},
 			model: func() tea.Model { return urlextractor.NewURLExtractorModel(common) },
 		},
-		{
-			id:    "jsonrepair",
-			title: jsonrepair.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy repaired JSON"},
-				{Key: "e", Description: "edit broken JSON"},
-				{Key: "v", Description: "paste broken JSON to repair"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
-			model: func() tea.Model { return jsonrepair.NewJSONRepairModel(common) },
-		},
+		pagerOption(common, "jsonrepair"),
 	}
 }
 

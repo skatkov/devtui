@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/skatkov/devtui/tui/json2toml"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 func TestJson2tomlCmd(t *testing.T) {
@@ -234,9 +234,9 @@ func TestJson2tomlCmdTUI(t *testing.T) {
 		t.Fatalf("expected the program error, got %v", err)
 	}
 
-	model, ok := (*started).(json2toml.JsonTomlModel)
+	model, ok := (*started).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected a json2toml model, got %T", *started)
+		t.Fatalf("expected ui.SimplePager, got %T", *started)
 	}
 	if want := "a = 'b'\n"; model.FormattedContent != want {
 		t.Fatalf("expected %q, got %q", want, model.FormattedContent)

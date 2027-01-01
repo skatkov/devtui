@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	graphqlquery "github.com/skatkov/devtui/tui/graphql-query"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 const gqlqueryInput = "# note\nquery { a { b } }"
@@ -77,9 +77,9 @@ func TestGqlqueryCmdTUI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	m, ok := (*model).(graphqlquery.GraphQLQueryModel)
+	m, ok := (*model).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected graphqlquery.GraphQLQueryModel, got %T", *model)
+		t.Fatalf("expected ui.SimplePager, got %T", *model)
 	}
 	if m.Content != "{ a }" {
 		t.Fatalf("expected content %q, got %q", "{ a }", m.Content)

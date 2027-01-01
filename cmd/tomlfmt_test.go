@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/skatkov/devtui/tui/toml"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 func TestTomlfmtCmd(t *testing.T) {
@@ -46,9 +46,9 @@ func TestTomlfmtCmdTUI(t *testing.T) {
 		t.Fatalf("expected the program error, got %v", err)
 	}
 
-	model, ok := (*started).(toml.TomlFormatModel)
+	model, ok := (*started).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected a toml model, got %T", *started)
+		t.Fatalf("expected ui.SimplePager, got %T", *started)
 	}
 	if want := "a = 1\n"; model.FormattedContent != want {
 		t.Fatalf("expected %q, got %q", want, model.FormattedContent)

@@ -7,7 +7,7 @@ import (
 	"github.com/skatkov/devtui/internal/cmderror"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/internal/ui"
-	graphqlquery "github.com/skatkov/devtui/tui/graphql-query"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
@@ -65,7 +65,7 @@ or piped from stdin.`,
 			// Initialize the TUI
 			common := &ui.CommonModel{}
 
-			model := graphqlquery.NewGraphQLQueryModel(common)
+			model := root.NewPager("graphql-query", common)
 			err := model.SetContent(string(data))
 			if err != nil {
 				return err
