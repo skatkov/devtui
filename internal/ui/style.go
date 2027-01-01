@@ -11,7 +11,6 @@ var (
 	darkGreen       = compat.AdaptiveColor{Light: lipgloss.Color("#1C8760"), Dark: lipgloss.Color("#1C8760")}
 	statusBarNoteFg = compat.AdaptiveColor{Light: lipgloss.Color("#656565"), Dark: lipgloss.Color("#7D7D7D")}
 	statusBarBg     = compat.AdaptiveColor{Light: lipgloss.Color("#E6E6E6"), Dark: lipgloss.Color("#242424")}
-	lineNumberFg    = compat.AdaptiveColor{Light: lipgloss.Color("#656565"), Dark: lipgloss.Color("#7D7D7D")}
 	lightRed        = compat.AdaptiveColor{Light: lipgloss.Color("#FFAAAA"), Dark: lipgloss.Color("#FFAAAA")}
 	darkRed         = compat.AdaptiveColor{Light: lipgloss.Color("#CC0000"), Dark: lipgloss.Color("#AA0000")}
 
@@ -51,18 +50,12 @@ var (
 	StatusBarErrorStyle = lipgloss.NewStyle().
 				Foreground(lightRed).
 				Background(darkRed).Render
-
-	LineNumberStyle = lipgloss.NewStyle().
-			Foreground(lineNumberFg).
-			Render
 )
 
 // Use huh/examples/dynamic-bubbletea as an example how to style an application with a huh form in it.
 type Styles struct {
 	Base,
-	Title,
-	Subtitle,
-	Help lipgloss.Style
+	Title lipgloss.Style
 }
 
 func NewStyle() *Styles {
@@ -72,7 +65,6 @@ func NewStyle() *Styles {
 			Background(lipgloss.Color("62")).
 			Foreground(lipgloss.Color("230")).
 			Padding(0, 1),
-		Help: lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
 	}
 	return &s
 }

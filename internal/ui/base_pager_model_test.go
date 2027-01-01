@@ -17,7 +17,7 @@ func TestFormatHelpColumnsHandlesShortColumnList(t *testing.T) {
 
 	m := BasePagerModel{Common: &CommonModel{Width: 80, Height: 24}}
 
-	if m.FormatHelpColumns([]string{"copy", "edit"}) == "" {
+	if m.formatHelpColumns([]string{"copy", "edit"}) == "" {
 		t.Fatal("expected non-empty help output")
 	}
 }
@@ -54,9 +54,9 @@ func TestFormatHelpColumns(t *testing.T) {
 			t.Parallel()
 
 			m := BasePagerModel{Common: &CommonModel{Width: tt.width}}
-			got := m.FormatHelpColumns([]string{"a", "b", "c", "d", "e", "f"})
+			got := m.formatHelpColumns([]string{"a", "b", "c", "d", "e", "f"})
 			if want := HelpViewStyle(tt.want); got != want {
-				t.Fatalf("FormatHelpColumns() = %q, want %q", got, want)
+				t.Fatalf("formatHelpColumns() = %q, want %q", got, want)
 			}
 		})
 	}
