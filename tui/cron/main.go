@@ -27,14 +27,11 @@ const Title = "Cron Job Parser"
 var cronField = regexp.MustCompile(`^(\d+(-\d+)?(,\d+(-\d+)?)+|\d+(\/|-|#)\d+(\/\d+)?|\d+L?|\*(\/\d+)?|L(-\d+)?|\?)$`)
 
 var (
+	months    = []string{"", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
+	days      = []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}
 	cronYear  = regexp.MustCompile(`\d{4}$`)
-	cronMonth = regexp.MustCompile(`\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b`)
-	cronDay   = regexp.MustCompile(`\b(SUN|MON|TUE|WED|THU|FRI|SAT)(L?)\b`)
-)
-
-var (
-	months = []string{"", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
-	days   = []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}
+	cronMonth = regexp.MustCompile(`\b(` + strings.Join(months[1:], "|") + `)\b`)
+	cronDay   = regexp.MustCompile(`\b(` + strings.Join(days, "|") + `)(L?)\b`)
 )
 
 var errCronFormat = errors.New("invalid cron expression format")
