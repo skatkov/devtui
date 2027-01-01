@@ -9,6 +9,7 @@ import (
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/table"
+	"miren.dev/proof/constrain"
 )
 
 // BaseFormModel provides shared lifecycle, key handling, and layout for huh-based TUI screens.
@@ -20,6 +21,7 @@ type BaseFormModel struct {
 
 // NewBaseFormModel configures form with DevTUI's theme, accessibility env, and hidden inline help.
 func NewBaseFormModel(common *CommonModel, title string, form *huh.Form) BaseFormModel {
+	constrain.Requires(func() bool { return form != nil })
 	accessible, _ := strconv.ParseBool(os.Getenv("ACCESSIBLE"))
 	return BaseFormModel{
 		Common: common,
@@ -35,6 +37,7 @@ func (m BaseFormModel) Init() tea.Cmd {
 // UpdateForm handles window resize, esc/q/ctrl+c, and forwards other messages to Form.
 // handled is true when a navigation or quit key short-circuited form processing.
 func (m *BaseFormModel) UpdateForm(msg tea.Msg) (tea.Cmd, bool) {
+	constrain.Needs(constrain.Clock, constrain.Fs, constrain.Net, constrain.Env, constrain.Random, constrain.Proc)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Common.Width = msg.Width
