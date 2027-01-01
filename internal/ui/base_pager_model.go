@@ -9,6 +9,7 @@ import (
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alecthomas/chroma/v3/quick"
 	"github.com/mattn/go-runewidth"
 	"github.com/muesli/ansi"
@@ -42,10 +43,12 @@ var (
 )
 
 func NewBasePagerModel(common *CommonModel, title string) BasePagerModel {
+	vp := viewport.New()
+	vp.Style = lipgloss.NewStyle().Padding(1, 2)
 	model := BasePagerModel{
 		Common:   common,
 		Title:    title,
-		Viewport: viewport.New(),
+		Viewport: vp,
 		State:    PagerStateBrowse,
 	}
 

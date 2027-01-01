@@ -144,6 +144,16 @@ func TestRenderView(t *testing.T) {
 	if want := m.Viewport.View() + "\n" + m.StatusBarView(); withoutHelp.Content != want {
 		t.Fatalf("RenderView() without help = %q, want %q", withoutHelp.Content, want)
 	}
+	if top, right, bottom, left := m.Viewport.Style.GetPadding(); top != 1 || right != 2 || bottom != 1 || left != 2 {
+		t.Fatalf("Viewport.Style.GetPadding() = (%d, %d, %d, %d), want (1, 2, 1, 2)", top, right, bottom, left)
+	}
+	lines := strings.Split(withoutHelp.Content, "\n")
+	if len(lines) != 10 {
+		t.Fatalf("expected RenderView without help to fit 10 lines, got %d", len(lines))
+	}
+	if strings.TrimSpace(lines[0]) != "" || !strings.HasPrefix(lines[1], "  body") || strings.TrimSpace(lines[8]) != "" {
+		t.Fatalf("expected padded viewport (top=1, left=2, bottom=1), got line0=%q line1=%q line8=%q", lines[0], lines[1], lines[8])
+	}
 
 	m.ShowHelp = true
 	withHelp := m.RenderView(helpView)
