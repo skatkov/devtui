@@ -20,7 +20,7 @@ description: "Markdown Renderer in your terminal with DevTUI. A rendering tool t
 | `c` | copy rendered markdown |
 | `e` | edit markdown |
 | `v` | paste markdown |
-| `q/ctrl+c` | quit |
 | `esc` | return to menu |
+| `q/ctrl+c` | quit |
 
 
