@@ -115,9 +115,20 @@ func TestTransformCommandReadErrorAndFileHint(t *testing.T) {
 		t.Fatalf("expected %v, got %v", readErr, err)
 	}
 
-	_, _, err = runDevtui(strings.NewReader(""), "json2toml", "config.json")
-	if err == nil || !strings.Contains(err.Error(), "looks like a file path") {
+	if _, _, err := runDevtui(strings.NewReader(""), "json2toml", "config.json"); err == nil || !strings.Contains(err.Error(), "looks like a file path") {
 		t.Fatalf("expected file path hint, got %v", err)
+	}
+
+	tuiCmd, _, _ := GetRootCmd().Find([]string{"json2toml"})
+	if !strings.Contains(tuiCmd.Long, "Convert JSON to TOML") || !strings.Contains(tuiCmd.Long, "--tui") {
+		t.Fatalf("unexpected json2toml Long: %q", tuiCmd.Long)
+	}
+	if !strings.Contains(tuiCmd.Example, "from stdin") || !strings.Contains(tuiCmd.Example, "--tui") {
+		t.Fatalf("unexpected json2toml Example: %q", tuiCmd.Example)
+	}
+	plainCmd, _, _ := GetRootCmd().Find([]string{"json2yaml"})
+	if strings.Contains(plainCmd.Long, "--tui") || strings.Contains(plainCmd.Example, "--tui") {
+		t.Fatalf("unexpected --tui docs on json2yaml: long=%q example=%q", plainCmd.Long, plainCmd.Example)
 	}
 }
 
