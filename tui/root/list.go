@@ -33,7 +33,6 @@ import (
 	"github.com/skatkov/devtui/tui/numbers"
 	"github.com/skatkov/devtui/tui/toml"
 	"github.com/skatkov/devtui/tui/toml2json"
-	"github.com/skatkov/devtui/tui/tsv2md"
 	urlextractor "github.com/skatkov/devtui/tui/url-extractor"
 	uuiddecode "github.com/skatkov/devtui/tui/uuid-decode"
 	uuidgenerate "github.com/skatkov/devtui/tui/uuid-generate"
@@ -340,7 +339,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		},
 		{
 			id:    "tsv2md",
-			title: tsv2md.Title,
+			title: "TSV to Markdown Table Converter",
 			keys: []ui.KeyBinding{
 				{Key: "c", Description: "copy markdown"},
 				{Key: "e", Description: "edit"},
@@ -348,7 +347,9 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 				{Key: "a", Description: "toggle column alignment"},
 				{Key: "q/ctrl+c", Description: "quit"},
 			},
-			model: func() tea.Model { return tsv2md.NewTSV2MDModel(common) },
+			model: func() tea.Model {
+				return csv2md.NewDelimitedModel(common, "TSV to Markdown Table Converter", '\t', "tsv")
+			},
 		},
 		{
 			id:    "url-extractor",
