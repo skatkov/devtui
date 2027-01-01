@@ -161,35 +161,36 @@ func NewIBANGenerateModel(common *ui.CommonModel) *IBANGenerate {
 }
 
 func (m *IBANGenerate) View() tea.View {
-	if m.Form.State != huh.StateCompleted {
+	switch m.Form.State {
+	case huh.StateCompleted:
+		var rows [][]string
+		countryName := ""
+		for _, option := range getCountryOptions() {
+			if option.Value == m.countryCode {
+				countryName = strings.TrimPrefix(option.Key, m.countryCode+" - ")
+				break
+			}
+		}
+
+		rows = append(rows, []string{"Country", fmt.Sprintf("%s (%s)", countryName, m.countryCode)})
+
+		if m.error != "" {
+			rows = append(rows, []string{"Error", m.error})
+		} else {
+			rows = append(rows, []string{"IBAN", m.generatedIBAN})
+			rows = append(rows, []string{"IBAN (Formatted)", m.formattedIBAN})
+		}
+
+		tableOutput := table.New().
+			Border(lipgloss.RoundedBorder()).
+			Width(100).
+			Rows(rows...)
+
+		results := lipgloss.NewStyle().Margin(1, 0).Render(tableOutput.String())
+		return ui.AltScreenView(m.Common.Styles.Base.Render(m.FormHeader() + "\n" + results))
+	default:
 		return m.RenderFormView()
 	}
-
-	var rows [][]string
-	countryName := ""
-	for _, option := range getCountryOptions() {
-		if option.Value == m.countryCode {
-			countryName = strings.TrimPrefix(option.Key, m.countryCode+" - ")
-			break
-		}
-	}
-
-	rows = append(rows, []string{"Country", fmt.Sprintf("%s (%s)", countryName, m.countryCode)})
-
-	if m.error != "" {
-		rows = append(rows, []string{"Error", m.error})
-	} else {
-		rows = append(rows, []string{"IBAN", m.generatedIBAN})
-		rows = append(rows, []string{"IBAN (Formatted)", m.formattedIBAN})
-	}
-
-	tableOutput := table.New().
-		Border(lipgloss.RoundedBorder()).
-		Width(100).
-		Rows(rows...)
-
-	results := lipgloss.NewStyle().Margin(1, 0).Render(tableOutput.String())
-	return ui.AltScreenView(m.Common.Styles.Base.Render(m.FormHeader() + "\n" + results))
 }
 
 func (m *IBANGenerate) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

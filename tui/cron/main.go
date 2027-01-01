@@ -86,23 +86,24 @@ func (m *CronModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *CronModel) View() tea.View {
-	if m.Form.State != huh.StateCompleted {
+	switch m.Form.State {
+	case huh.StateCompleted:
+		desc, err := describeCron(m.cronExpression, displayOptions...)
+		if err != nil {
+			return ui.AltScreenView(lipgloss.NewStyle().Padding(2).
+				Render(fmt.Sprintf("Error parsing cron expression: %v", err)))
+		}
+		titleStyle := lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#FF69B4")).
+			Bold(true)
+
+		valueStyle := lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#87CEEB"))
+
+		output := titleStyle.Render(m.cronExpression) + " \n\n" + valueStyle.Render(desc)
+
+		return ui.AltScreenView(m.Common.Styles.Base.Render(output))
+	default:
 		return m.RenderFormView()
 	}
-
-	desc, err := describeCron(m.cronExpression, displayOptions...)
-	if err != nil {
-		return ui.AltScreenView(lipgloss.NewStyle().Padding(2).
-			Render(fmt.Sprintf("Error parsing cron expression: %v", err)))
-	}
-	titleStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("#FF69B4")).
-		Bold(true)
-
-	valueStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("#87CEEB"))
-
-	output := titleStyle.Render(m.cronExpression) + " \n\n" + valueStyle.Render(desc)
-
-	return ui.AltScreenView(m.Common.Styles.Base.Render(output))
 }
