@@ -6,29 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/skatkov/devtui/internal/ui"
 	"github.com/skatkov/devtui/tui/root"
 )
-
-type TUIModule struct {
-	Name        string
-	Title       string
-	Description string
-	KeyBindings []ui.KeyBinding
-}
-
-func modulesFromCatalog(tools []root.ToolInfo) []TUIModule {
-	modules := make([]TUIModule, len(tools))
-	for i, tool := range tools {
-		modules[i] = TUIModule{
-			Name:        tool.Name,
-			Title:       tool.Title,
-			Description: generateDescriptionFromTitle(tool.Title),
-			KeyBindings: tool.KeyBindings,
-		}
-	}
-	return modules
-}
 
 func generateDescriptionFromTitle(title string) string {
 	title = strings.ToLower(title)
@@ -58,7 +37,7 @@ func generateDescriptionFromTitle(title string) string {
 	return "An interactive TUI tool for text processing and manipulation."
 }
 
-func generateTUIDocumentation(modules []TUIModule, sitePath string) error {
+func generateTUIDocumentation(tools []root.ToolInfo, sitePath string) error {
 	if err := os.MkdirAll(sitePath, 0o755); err != nil {
 		return err
 	}
@@ -68,11 +47,11 @@ func generateTUIDocumentation(modules []TUIModule, sitePath string) error {
 	}
 
 	current := map[string]bool{"index.md": true}
-	for _, module := range modules {
-		if err := generateModuleFile(sitePath, module); err != nil {
+	for _, tool := range tools {
+		if err := generateModuleFile(sitePath, tool); err != nil {
 			return err
 		}
-		current[module.Name+".md"] = true
+		current[tool.Name+".md"] = true
 	}
 
 	return removeStaleModuleFiles(sitePath, current)
@@ -131,10 +110,10 @@ Most TUI tools share these common key bindings:
 	return os.WriteFile(filepath.Join(sitePath, "index.md"), []byte(content), 0o644)
 }
 
-func generateModuleFile(sitePath string, module TUIModule) error {
+func generateModuleFile(sitePath string, tool root.ToolInfo) error {
 	var builder strings.Builder
 
-	description := fmt.Sprintf("%s in your terminal with DevTUI. %s Usage and key bindings.", module.Title, module.Description)
+	description := fmt.Sprintf("%s in your terminal with DevTUI. %s Usage and key bindings.", tool.Title, generateDescriptionFromTitle(tool.Title))
 
 	fmt.Fprintf(&builder, `---
 title: %s
@@ -147,17 +126,17 @@ description: %q
 ## Usage
 
 1. Run `+"`devtui`"+` to open the main menu
-2. Select "`+module.Title+`" from the list
+2. Select "`+tool.Title+`" from the list
 3. Use the key bindings below to interact with the tool
 4. Press `+"`q`"+` or `+"`Ctrl+C`"+` to return to the main menu
 
 ## Key Bindings
 
-`, module.Title, description, module.Title)
+`, tool.Title, description, tool.Title)
 
-	if len(module.KeyBindings) > 0 {
+	if len(tool.KeyBindings) > 0 {
 		builder.WriteString("| Key | Action |\n|-----|--------|\n")
-		for _, binding := range module.KeyBindings {
+		for _, binding := range tool.KeyBindings {
 			fmt.Fprintf(&builder, "| `%s` | %s |\n", binding.Key, binding.Description)
 		}
 	} else {
@@ -166,17 +145,17 @@ description: %q
 
 	builder.WriteString("\n\n")
 
-	filename := module.Name + ".md"
+	filename := tool.Name + ".md"
 	return os.WriteFile(filepath.Join(sitePath, filename), []byte(builder.String()), 0o644)
 }
 
 // GenerateTUIDocumentation writes a page per registered TUI tool into sitePath.
 func GenerateTUIDocumentation(sitePath string) error {
-	modules := modulesFromCatalog(root.Catalog())
-	if err := generateTUIDocumentation(modules, sitePath); err != nil {
+	tools := root.Catalog()
+	if err := generateTUIDocumentation(tools, sitePath); err != nil {
 		return fmt.Errorf("failed to generate TUI documentation: %w", err)
 	}
 
-	fmt.Printf("Generated documentation for %d TUI modules\n", len(modules))
+	fmt.Printf("Generated documentation for %d TUI modules\n", len(tools))
 	return nil
 }
