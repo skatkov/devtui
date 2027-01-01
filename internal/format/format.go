@@ -51,9 +51,18 @@ func TOML(content string) (string, error) {
 
 // CSS formats CSS with 2-space indentation and trailing semicolons.
 func CSS(content string) (string, error) {
+	return formatCSS(content, 2, true)
+}
+
+// MinifyCSS minifies CSS by stripping whitespace and optional semicolons.
+func MinifyCSS(content string) (string, error) {
+	return formatCSS(content, 0, false)
+}
+
+func formatCSS(content string, indent int, alwaysSemicolon bool) (string, error) {
 	var buf bytes.Buffer
-	cssformat := csstool.NewCSSFormat(2, false, nil)
-	cssformat.AlwaysSemicolon = true
+	cssformat := csstool.NewCSSFormat(indent, false, nil)
+	cssformat.AlwaysSemicolon = alwaysSemicolon
 	if err := cssformat.Format(strings.NewReader(content), &buf); err != nil {
 		return "", err
 	}

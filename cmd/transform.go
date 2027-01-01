@@ -30,14 +30,15 @@ func runPagerTUI(pagerID, content string) error {
 }
 
 type transformSpec struct {
-	name       string
-	use        string
-	short      string
-	long       string
-	example    string
-	emptyError string
-	tuiPager   string
-	transform  func(string) (string, error)
+	name              string
+	use               string
+	short             string
+	long              string
+	example           string
+	emptyError        string
+	tuiPager          string
+	noTrailingNewline bool
+	transform         func(string) (string, error)
 }
 
 func newTransformCmd(spec transformSpec) *cobra.Command {
@@ -67,6 +68,10 @@ func newTransformCmd(spec transformSpec) *cobra.Command {
 				return cmderror.FormatParseError(spec.name, inputStr, err)
 			}
 
+			if spec.noTrailingNewline {
+				_, err = fmt.Fprint(cmd.OutOrStdout(), result)
+				return err
+			}
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), result)
 			return err
 		},
@@ -122,6 +127,30 @@ func newDelimitedCmd(spec delimitedSpec) *cobra.Command {
 }
 
 var transformSpecs = []transformSpec{
+	{
+		name:  "cssmin",
+		short: "Minify CSS files by removing whitespace and unnecessary characters",
+		long: `Minify CSS files by removing whitespace, line breaks, and unnecessary characters.
+
+This reduces file size for production use while maintaining CSS functionality.
+Input can be a string argument or piped from stdin.`,
+		example: `  # Minify CSS from stdin
+  devtui cssmin < styles.css
+  cat source.css | devtui cssmin
+
+  # Minify CSS string argument
+  devtui cssmin 'body { margin: 0; padding: 0; }'
+
+  # Output to file
+  devtui cssmin < input.css > minified.css
+  cat styles.css | devtui cssmin > styles.min.css
+
+  # Chain with other commands
+  curl -s https://example.com/styles.css | devtui cssmin
+  devtui cssfmt < messy.css | devtui cssmin`,
+		noTrailingNewline: true,
+		transform:         format.MinifyCSS,
+	},
 	{
 		name:  "csv2json",
 		short: "Convert CSV to JSON",
@@ -228,6 +257,30 @@ Input can be a string argument or piped from stdin.`,
   curl -s https://api.example.com/config | devtui json2yaml`,
 		emptyError: "no input provided. Pipe JSON input to this command",
 		transform:  converter.JSONToYAML,
+	},
+	{
+		name:  "jsonfmt",
+		short: "Format and prettify JSON",
+		long: `Format and prettify JSON input with proper indentation and syntax highlighting.
+
+Input can be a string argument, piped from stdin, or read from a file.
+The output is always valid, properly indented JSON.`,
+		example: `  # Format JSON from stdin
+  devtui jsonfmt < example.json
+  echo '{"name":"John","age":30}' | devtui jsonfmt
+
+  # Format JSON string argument
+  devtui jsonfmt '{"name":"John","age":30}'
+
+  # Output to file
+  devtui jsonfmt < input.json > formatted.json
+  cat compact.json | devtui jsonfmt > pretty.json
+
+  # Chain with other commands
+  curl -s https://api.example.com/data | devtui jsonfmt
+  devtui jsonrepair < broken.json | devtui jsonfmt`,
+		noTrailingNewline: true,
+		transform:         func(s string) (string, error) { return format.JSON(s), nil },
 	},
 	{
 		name:  "jsonrepair",
