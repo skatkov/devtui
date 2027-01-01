@@ -28,10 +28,23 @@ func TestValidateCronExpression(t *testing.T) {
 		{"range with step", "0-30/5 * * * *", ""},
 		{"list of numbers", "0 9,17 * * *", ""},
 		{"list of names", "0 9 * * MON,WED,FRI", ""},
+		{"list of lowercase names", "0 9 * * mon,wed,fri", ""},
+		{"list of name ranges", "0 9 * * MON-WED,FRI", ""},
+		{"list of months", "0 9 * JAN,MAR *", ""},
+		{"list of month ranges", "0 9 * JAN-MAR,JUN-AUG *", ""},
+		{"month repeated in list", "0 9 * JAN,FEB,JAN *", ""},
+		{"names with seconds and year", "0 0 9 * jan mon 2027", ""},
+		{"last weekday by name", "0 9 * * FRIL", ""},
 		{"list of ranges", "0 0 1-5,10-15 * *", ""},
 		{"list of numbers and ranges", "0 9 * * 1,3-5", ""},
 		{"list with trailing comma", "0 9, * * *", "invalid cron expression format"},
 		{"list with empty entry", "0 9,,17 * * *", "invalid cron expression format"},
+		{"day name in hours", "0 9,MON * * *", "invalid cron expression format"},
+		{"day name in months", "0 9 * MON *", "invalid cron expression format"},
+		{"month name in weekdays", "0 9 * * JAN", "invalid cron expression format"},
+		{"unknown name in list", "0 9 * JAN,XYZ *", "invalid cron expression format"},
+		{"incomplete name", "0 9 * J *", "invalid cron expression format"},
+		{"last day as month", "0 9 * L *", "invalid cron expression format"},
 		{"trailing garbage", "*/5 * * * *.", "invalid cron expression format"},
 		{"unsupported macro", "@daily", "invalid cron expression format"},
 	}
@@ -63,6 +76,14 @@ func TestDescribeCron(t *testing.T) {
 	}
 	if desc != "Every 5 minutes" {
 		t.Errorf("expected %q, got %q", "Every 5 minutes", desc)
+	}
+
+	desc, err = describeCron("0 9 * jan,MAR mon-wed,FRI", displayOptions...)
+	if err != nil {
+		t.Fatalf("describeCron() error = %v", err)
+	}
+	if want := "At 09:00, only on Monday through Wednesday and Friday, only in January and March"; desc != want {
+		t.Errorf("expected %q, got %q", want, desc)
 	}
 
 	if _, err := describeCron("99 * * * *"); err == nil {
