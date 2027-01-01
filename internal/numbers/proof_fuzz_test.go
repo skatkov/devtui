@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// FuzzProofConvert checks Convert's Ensures, from numbers.go:61, on inputs that meet its Requires.
+// FuzzProofConvert checks Convert's Ensures, from numbers.go:58, on inputs that meet its Requires.
 func FuzzProofConvert(proofF *testing.F) {
 	proofF.Add("", int(-1))
 	proofF.Add("a", int(-1))
@@ -37,7 +37,7 @@ func FuzzProofConvert(proofF *testing.F) {
 			res := proofR0
 			err := proofR1
 			if !(err != nil || len(res.Conversions) == len(Bases)) {
-				proofT.Errorf("Convert(%v, %v) = %v, %v, which breaks the Ensures at %s: %s", input, base, proofR0, proofR1, "numbers.go:62", "err != nil || len(res.Conversions) == len(Bases)")
+				proofT.Errorf("Convert(%v, %v) = %v, %v, which breaks the Ensures at %s: %s", input, base, proofR0, proofR1, "numbers.go:59", "err != nil || len(res.Conversions) == len(Bases)")
 			}
 		}
 	})
