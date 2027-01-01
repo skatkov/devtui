@@ -17,11 +17,13 @@ func TestTransformCommands(t *testing.T) {
 		invalid    string
 		emptyError bool
 	}{
+		{"cssmin", "a { color: red; margin: 0; }\nb { x: y; }", "a{color:red;margin:0}b{x:y}", "", false},
 		{"csv2json", "name,age\nAlice,30", `"name": "Alice"`, "\"a", true},
 		{"htmlfmt", "<div><p>hi</p></div>", "<div>\n  <p>\n    hi\n  </p>\n</div>", "", true},
 		{"json2toml", `{"name":"myapp","port":8080}`, "port = 8080", "{bad", true},
 		{"json2xml", `{"item":"value"}`, "<item>value</item>", "{bad", true},
 		{"json2yaml", `{"name":"myapp"}`, "name: myapp", "{bad", true},
+		{"jsonfmt", `{"a":1}`, "{\n  \"a\": 1\n}\n", "", false},
 		{"jsonrepair", "{'name':'Alice',}", `{"name":"Alice"}`, "", true},
 		{"jsonstruct", `{"name":"Alice"}`, "type Root struct", "{bad", true},
 		{"toml2json", "name = 'myapp'\nport = 8080", `"port": 8080`, "a =", false},
@@ -72,6 +74,31 @@ func TestTransformCommands(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestTransformCommandExactOutput(t *testing.T) {
+	tests := []struct {
+		name  string
+		cmd   string
+		input string
+		want  string
+	}{
+		{"cssmin no trailing newline", "cssmin", "a { b: c; }", "a{b:c}"},
+		{"jsonfmt single newline", "jsonfmt", "{\"a\":1}\r\n\n \t", "{\n  \"a\": 1\n}\n"},
+		{"jsonfmt invalid unchanged", "jsonfmt", `{"a":`, `{"a":`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, _, err := runDevtui(strings.NewReader(tt.input), tt.cmd)
+			if err != nil {
+				t.Fatalf("%s error = %v", tt.cmd, err)
+			}
+			if stdout.String() != tt.want {
+				t.Fatalf("%s output = %q, want %q", tt.cmd, stdout.String(), tt.want)
+			}
+		})
 	}
 }
 

@@ -53,6 +53,13 @@ func TestCSS(t *testing.T) {
 	if want := "a {\n  color: red;\n  margin: 0;\n}\n"; got != want {
 		t.Fatalf("CSS() = %q, want %q", got, want)
 	}
+	minGot, err := MinifyCSS("a { color: red; margin: 0; }\nb { x: y; }")
+	if err != nil {
+		t.Fatalf("MinifyCSS() error = %v", err)
+	}
+	if want := "a{color:red;margin:0}b{x:y}"; minGot != want {
+		t.Fatalf("MinifyCSS() = %q, want %q", minGot, want)
+	}
 }
 
 func TestGraphQL(t *testing.T) {
