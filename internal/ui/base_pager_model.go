@@ -163,8 +163,8 @@ func (m *BasePagerModel) SetSize(w, h int) {
 	viewportHeight := m.Common.Height - StatusBarHeight
 
 	if m.ShowHelp {
-		// If help is shown, reduce viewport height; 6 lines until HelpHeight is calculated
-		viewportHeight -= cmp.Or(m.HelpHeight, 6)
+		// Help view renders 1 top padding line + 6 binding rows + 1 bottom padding line.
+		viewportHeight -= cmp.Or(m.HelpHeight, 8)
 	}
 
 	m.Viewport.SetWidth(m.Common.Width)
