@@ -1,9 +1,6 @@
 package ui
 
 import (
-	"cmp"
-	"fmt"
-
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -33,9 +30,7 @@ func NewSimplePager(common *CommonModel, cfg PagerConfig) SimplePager {
 }
 
 func (m SimplePager) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	paste := cmp.Or(m.cfg.PasteStatus, DefaultPasteStatus)
-	edit := cmp.Or(m.cfg.EditStatus, DefaultPasteStatus)
-	return m, m.HandlePagerInput(msg, m.cfg.Ext, paste, edit, m.SetContent)
+	return m, m.HandlePagerInput(msg, m.cfg.Ext, m.cfg.PasteStatus, m.cfg.EditStatus, m.SetContent)
 }
 
 func (m SimplePager) View() tea.View {
@@ -62,9 +57,5 @@ func (m *SimplePager) SetContent(content string) error {
 }
 
 func (m SimplePager) helpView() string {
-	col1 := make([]string, len(m.cfg.Keys))
-	for i, k := range m.cfg.Keys {
-		col1[i] = fmt.Sprintf("%-14s %s", k.Key, k.Description)
-	}
-	return m.FormatHelpColumns(col1)
+	return m.FormatKeyBindings(m.cfg.Keys)
 }

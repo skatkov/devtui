@@ -123,10 +123,10 @@ func (m *BasePagerModel) HandlePagerInput(msg tea.Msg, ext, pasteStatus, editSta
 			return openInEditor(m.Content, ext)
 		case "v":
 			content, err := pasteFromClipboard()
-			return m.applyContent(content, err, pasteStatus, setContent)
+			return m.applyContent(content, err, cmp.Or(pasteStatus, DefaultPasteStatus), setContent)
 		}
 	case editor.EditorFinishedMsg:
-		return m.applyContent(msg.Content, msg.Err, editStatus, setContent)
+		return m.applyContent(msg.Content, msg.Err, cmp.Or(editStatus, DefaultPasteStatus), setContent)
 	case StatusMessageTimeoutMsg:
 		if msg.seq == m.statusSeq {
 			m.State = PagerStateBrowse
@@ -139,17 +139,6 @@ func (m *BasePagerModel) HandlePagerInput(msg tea.Msg, ext, pasteStatus, editSta
 	var cmd tea.Cmd
 	m.Viewport, cmd = m.Viewport.Update(msg)
 	return cmd
-}
-
-func (m *BasePagerModel) RunPager(msg tea.Msg, ext string, setContent func(string) error) tea.Cmd {
-	return m.HandlePagerInput(msg, ext, DefaultPasteStatus, DefaultPasteStatus, setContent)
-}
-
-func (m *BasePagerModel) RunInfalliblePager(msg tea.Msg, ext, pasteStatus, editStatus string, setContent func(string)) tea.Cmd {
-	return m.HandlePagerInput(msg, ext, pasteStatus, editStatus, func(content string) error {
-		setContent(content)
-		return nil
-	})
 }
 
 func (m *BasePagerModel) showMessage(state PagerState, message string) tea.Cmd {
@@ -230,6 +219,26 @@ func (m *BasePagerModel) StatusBarView() string {
 	emptySpace := strings.Repeat(" ", max(0, free-ansi.PrintableRuneWidth(note)))
 
 	return appName + noteStyle(note) + noteStyle(emptySpace) + scrollPercent + helpNote
+}
+
+// PagerKeys builds the standard copy/edit/paste/extra/quit key bindings for a pager screen.
+func PagerKeys(copyDesc, editDesc, pasteDesc string, extra ...KeyBinding) []KeyBinding {
+	keys := []KeyBinding{
+		{Key: "c", Description: copyDesc},
+		{Key: "e", Description: editDesc},
+		{Key: "v", Description: pasteDesc},
+	}
+	keys = append(keys, extra...)
+	return append(keys, KeyBinding{Key: "q/ctrl+c", Description: "quit"})
+}
+
+// FormatKeyBindings formats key bindings into the right-hand help column.
+func (m *BasePagerModel) FormatKeyBindings(keys []KeyBinding) string {
+	col1 := make([]string, len(keys))
+	for i, k := range keys {
+		col1[i] = fmt.Sprintf("%-14s %s", k.Key, k.Description)
+	}
+	return m.FormatHelpColumns(col1)
 }
 
 // FormatHelpColumns formats the help view with columns

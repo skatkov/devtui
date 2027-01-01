@@ -12,6 +12,15 @@ import (
 
 const Title = "JSON to TOON Converter"
 
+var KeyBindings = keyBindings("toggle indent", "toggle length marker")
+
+func keyBindings(indentDesc, lengthDesc string) []ui.KeyBinding {
+	return ui.PagerKeys("copy TOON", "edit JSON", "paste JSON to convert",
+		ui.KeyBinding{Key: "i", Description: indentDesc},
+		ui.KeyBinding{Key: "l", Description: lengthDesc},
+	)
+}
+
 type JsonToonModel struct {
 	ui.BasePagerModel
 	indent       int
@@ -63,7 +72,7 @@ func (m JsonToonModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	return m, m.RunPager(msg, "json", m.SetContent)
+	return m, m.HandlePagerInput(msg, "json", "", "", m.SetContent)
 }
 
 func (m JsonToonModel) View() tea.View {
@@ -94,16 +103,10 @@ func (m JsonToonModel) helpView() string {
 		lengthStatus = "on"
 	}
 
-	col1 := []string{
-		"c              copy TOON",
-		"e              edit JSON",
-		"v              paste JSON to convert",
-		fmt.Sprintf("i              toggle indent (current: %d)", m.indent),
-		fmt.Sprintf("l              toggle length marker (current: %s)", lengthStatus),
-		"q/ctrl+c       quit",
-	}
-
-	return m.FormatHelpColumns(col1)
+	return m.FormatKeyBindings(keyBindings(
+		fmt.Sprintf("toggle indent (current: %d)", m.indent),
+		fmt.Sprintf("toggle length marker (current: %s)", lengthStatus),
+	))
 }
 
 func Convert(jsonContent string) (string, error) {

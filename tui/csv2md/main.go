@@ -10,6 +10,10 @@ import (
 
 const Title = "CSV to Markdown Table Converter"
 
+var KeyBindings = ui.PagerKeys("copy markdown", "edit", "paste to convert",
+	ui.KeyBinding{Key: "a", Description: "toggle column alignment"},
+)
+
 type CSV2MDModel struct {
 	ui.BasePagerModel
 	AlignColumns bool
@@ -54,7 +58,7 @@ func (m *CSV2MDModel) UpdateDelimited(msg tea.Msg) tea.Cmd {
 		}
 	}
 
-	return m.RunPager(msg, m.ext, m.SetContent)
+	return m.HandlePagerInput(msg, m.ext, "", "", m.SetContent)
 }
 
 func (m CSV2MDModel) View() tea.View {
@@ -74,13 +78,5 @@ func (m *CSV2MDModel) SetContent(content string) error {
 }
 
 func (m CSV2MDModel) helpView() string {
-	col1 := []string{
-		"c              copy markdown",
-		"e              edit",
-		"v              paste to convert",
-		"a              toggle column alignment",
-		"q/ctrl+c       quit",
-	}
-
-	return m.FormatHelpColumns(col1)
+	return m.FormatKeyBindings(KeyBindings)
 }
