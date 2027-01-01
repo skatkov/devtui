@@ -4,11 +4,9 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -26,7 +24,10 @@ import (
 	uuidgenerate "github.com/skatkov/devtui/tui/uuid-generate"
 )
 
-const listHeight = 15
+const (
+	defaultListWidth = 80
+	listHeight       = 15
+)
 
 type listModel struct {
 	list   list.Model
@@ -34,13 +35,6 @@ type listModel struct {
 	common *ui.CommonModel
 	items  []MenuOption
 }
-
-var (
-	itemStyle         = lipgloss.NewStyle().PaddingLeft(4)
-	selectedItemStyle = lipgloss.NewStyle().PaddingLeft(2).Foreground(lipgloss.Color("170"))
-	paginationStyle   = lipgloss.NewStyle().PaddingLeft(4)
-	helpStyle         = lipgloss.NewStyle().Padding(1, 0, 1, 2)
-)
 
 type MenuOption struct {
 	id         string
@@ -77,30 +71,7 @@ func Catalog() []ToolInfo {
 
 func (i MenuOption) FilterValue() string { return i.title }
 func (i MenuOption) Title() string       { return i.title }
-
-type itemDelegate struct{}
-
-func (d itemDelegate) Height() int                             { return 1 }
-func (d itemDelegate) Spacing() int                            { return 0 }
-func (d itemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d itemDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(MenuOption)
-	if !ok {
-		return
-	}
-
-	str := fmt.Sprintf("%s %s", "•", i.title)
-
-	fn := itemStyle.Render
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return selectedItemStyle.Render("> " + strings.Join(s, " "))
-		}
-	}
-
-	// The list renders into a strings.Builder, which never fails.
-	_, _ = fmt.Fprint(w, fn(str))
-}
+func (i MenuOption) Description() string { return "" }
 
 func pagerOption(common *ui.CommonModel, id string, cfg ui.PagerConfig) MenuOption {
 	return MenuOption{
@@ -213,15 +184,17 @@ func newListModel(common *ui.CommonModel) *listModel {
 		listItems[i] = item
 	}
 
-	delegate := itemDelegate{}
-	l := list.New(listItems, delegate, 20, listHeight)
-	l.Title = ui.AppTitle
-	l.SetShowStatusBar(false)
-	l.SetFilteringEnabled(true)
-	l.Styles.Title = l.Styles.Title.MarginTop(1)
+	delegate := list.NewDefaultDelegate()
+	delegate.ShowDescription = false
+	delegate.SetSpacing(0)
 
-	l.Styles.PaginationStyle = paginationStyle
-	l.Styles.HelpStyle = helpStyle
+	l := list.New(listItems, delegate, cmp.Or(common.Width, defaultListWidth), cmp.Or(common.Height, listHeight))
+	l.Title = ui.AppTitle
+	l.SetStatusBarItemName("tool", "tools")
+	l.Styles.TitleBar = l.Styles.TitleBar.PaddingTop(1)
+	l.Styles.HelpStyle = l.Styles.HelpStyle.PaddingBottom(1)
+	l.FilterInput.SetStyles(l.Styles.Filter)
+	l.SetSize(l.Width(), l.Height())
 
 	return &listModel{
 		list:   l,
@@ -243,9 +216,8 @@ func (m *listModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyPressMsg:
-		// The list quits on q and ctrl+c itself, and takes q as text while the filter is typed.
-		switch keypress := msg.String(); keypress {
-		case "enter":
+		// The list handles q, ctrl+c, and filter keys itself; open the tool on enter only when not typing a filter.
+		if msg.String() == "enter" && !m.list.SettingFilter() {
 			m.common.LastSelectedItem = m.list.Index()
 			i, ok := m.list.SelectedItem().(MenuOption)
 			if ok {

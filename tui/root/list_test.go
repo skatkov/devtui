@@ -14,70 +14,25 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/adrg/xdg"
 	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/internal/uitest"
 )
 
 var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
-type otherItem struct{}
-
-func (otherItem) FilterValue() string { return "other" }
-
-func TestItemDelegateRender(t *testing.T) {
-	t.Parallel()
-
-	items := []list.Item{MenuOption{title: "A"}, MenuOption{title: "B"}, MenuOption{title: "C"}}
-	l := list.New(items, itemDelegate{}, 20, 10)
-	l.Select(1)
-
-	tests := []struct {
-		name  string
-		index int
-		want  string
-	}{
-		{"before selection", 0, "    • A"},
-		{"selection", 1, "  > • B"},
-		{"after selection", 2, "    • C"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			var b strings.Builder
-			itemDelegate{}.Render(&b, l, tt.index, items[tt.index])
-			if got := stripANSI(b.String()); got != tt.want {
-				t.Fatalf("Render(%d) = %q, want %q", tt.index, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestItemDelegateRenderIgnoresOtherItems(t *testing.T) {
-	t.Parallel()
-
-	var b strings.Builder
-	itemDelegate{}.Render(&b, list.New(nil, itemDelegate{}, 20, 10), 0, otherItem{})
-	if b.String() != "" {
-		t.Fatalf("expected nothing rendered, got %q", b.String())
-	}
-}
-
-func TestItemDelegateSize(t *testing.T) {
-	t.Parallel()
-
-	d := itemDelegate{}
-	if d.Height() != 1 || d.Spacing() != 0 {
-		t.Fatalf("expected height 1 and spacing 0, got %d and %d", d.Height(), d.Spacing())
-	}
-}
-
 func TestNewListModelLayout(t *testing.T) {
 	useTempConfig(t)
 
-	lines := strings.Split(stripANSI(newListModel(&ui.CommonModel{}).View().Content), "\n")
-	if help := "  ↑/k up • ↓/j down • / filter • q quit • ? more"; lines[15] != help {
-		t.Fatalf("expected help line %q without trailing padding, got %q", help, lines[15])
+	m := newListModel(&ui.CommonModel{})
+	if m.list.Width() != defaultListWidth || m.list.Height() != listHeight {
+		t.Fatalf("expected default size %dx%d, got %dx%d", defaultListWidth, listHeight, m.list.Width(), m.list.Height())
 	}
+
+	sized := newListModel(&ui.CommonModel{Width: 100, Height: 30})
+	if sized.list.Width() != 100 || sized.list.Height() != 30 {
+		t.Fatalf("expected custom size 100x30, got %dx%d", sized.list.Width(), sized.list.Height())
+	}
+
+	lines := strings.Split(stripANSI(m.View().Content), "\n")
 	for i := range lines {
 		lines[i] = strings.TrimRight(lines[i], " ")
 	}
@@ -86,23 +41,73 @@ func TestNewListModelLayout(t *testing.T) {
 		"",
 		"   DevTUI",
 		"",
-		"  > • Base64 Encoder",
-		"    • Base64 Decoder",
-		"    • UUID Decoder",
-		"    • Number Base Converter",
-		"    • UUID Generator",
-		"    • IBAN Generator",
-		"    • Cron Job Parser",
-		"    • JSON Formatter",
-		"    • YAML Formatter",
+		"  25 tools",
 		"",
-		"    •••",
+		"│ Base64 Encoder",
+		"  Base64 Decoder",
+		"  UUID Decoder",
+		"  Number Base Converter",
+		"  UUID Generator",
+		"",
+		"  •••••",
 		"",
 		"  ↑/k up • ↓/j down • / filter • q quit • ? more",
 		"",
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
-		t.Fatalf("unexpected menu layout:\n%s", strings.Join(lines, "\n"))
+		t.Fatalf("unexpected menu layout:\nGOT:\n%s\nWANT:\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+	if len(lines) != listHeight {
+		t.Fatalf("expected menu height %d, got %d", listHeight, len(lines))
+	}
+}
+
+func TestListFilterCanonicalBehaviorAndStyling(t *testing.T) {
+	useTempConfig(t)
+
+	m := newListModel(&ui.CommonModel{Width: 80, Height: 24})
+	if got, want := m.list.FilterInput.Styles().Focused.Prompt.Render("Filter: "), m.list.Styles.Filter.Focused.Prompt.Render("Filter: "); got != want {
+		t.Fatalf("expected FilterInput to use list.Styles.Filter prompt styling, got %q want %q", got, want)
+	}
+
+	// Open filter: top padding stays aligned with title bar (line 0 blank, line 1 Filter:).
+	var model tea.Model = m
+	model = uitest.Update(model, tea.KeyPressMsg(tea.Key{Code: '/', Text: "/"}))
+	lines := strings.Split(stripANSI(model.View().Content), "\n")
+	if strings.TrimSpace(lines[0]) != "" || !strings.HasPrefix(lines[1], "  Filter:") {
+		t.Fatalf("expected Filter bar on line 1 below blank line, got line0=%q line1=%q", lines[0], lines[1])
+	}
+
+	// Type filter and drain async filter command.
+	for _, r := range "json" {
+		model = uitest.Update(model, tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
+	}
+	filteredView := model.View().Content
+	plainFiltered := stripANSI(filteredView)
+	if !strings.Contains(plainFiltered, "filtered") {
+		t.Fatalf("expected status bar to report filtered count, got %q", plainFiltered)
+	}
+	if !strings.Contains(filteredView, ";4m") && !strings.Contains(filteredView, "[4m") && !strings.Contains(filteredView, "[4;") {
+		t.Fatalf("expected matched filter runes to be underlined, got %q", filteredView)
+	}
+
+	// First enter while typing applies the filter instead of launching a tool.
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+	lm, ok := model.(*listModel)
+	if !ok {
+		t.Fatalf("expected enter while filtering to stay on menu, got %T", model)
+	}
+	if lm.list.FilterState() != list.FilterApplied {
+		t.Fatalf("expected FilterApplied after enter, got %v", lm.list.FilterState())
+	}
+	if !strings.Contains(stripANSI(lm.View().Content), "“json”") {
+		t.Fatalf("expected applied filter in status bar, got %q", stripANSI(lm.View().Content))
+	}
+
+	// Second enter opens the selected filtered tool.
+	opened, _ := lm.Update(uitest.Key(tea.KeyEnter))
+	if _, stillMenu := opened.(*listModel); stillMenu {
+		t.Fatal("expected second enter to open the selected filtered tool")
 	}
 }
 
