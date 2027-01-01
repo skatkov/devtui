@@ -117,12 +117,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "base64-encoder",
 			title: base64encoder.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy base64"},
-				{Key: "e", Description: "edit text"},
-				{Key: "v", Description: "paste text to encode"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
+			keys:  pagerKeys("copy base64", "edit text", "paste text to encode"),
 			model: func() tea.Model { return base64encoder.NewBase64Model(common) },
 		},
 		pagerOption(common, "base64-decoder"),
@@ -164,14 +159,10 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "json2toon",
 			title: json2toon.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy TOON"},
-				{Key: "e", Description: "edit JSON"},
-				{Key: "v", Description: "paste JSON to convert"},
-				{Key: "i", Description: "toggle indent"},
-				{Key: "l", Description: "toggle length marker"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
+			keys: pagerKeys("copy TOON", "edit JSON", "paste JSON to convert",
+				ui.KeyBinding{Key: "i", Description: "toggle indent"},
+				ui.KeyBinding{Key: "l", Description: "toggle length marker"},
+			),
 			model: func() tea.Model { return json2toon.NewJsonToonModel(common) },
 		},
 		pagerOption(common, "toml"),
@@ -182,25 +173,13 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "csv2md",
 			title: csv2md.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy markdown"},
-				{Key: "e", Description: "edit"},
-				{Key: "v", Description: "paste to convert"},
-				{Key: "a", Description: "toggle column alignment"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
+			keys:  pagerKeys("copy markdown", "edit", "paste to convert", ui.KeyBinding{Key: "a", Description: "toggle column alignment"}),
 			model: func() tea.Model { return csv2md.NewCSV2MDModel(common) },
 		},
 		{
 			id:    "tsv2md",
 			title: "TSV to Markdown Table Converter",
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy markdown"},
-				{Key: "e", Description: "edit"},
-				{Key: "v", Description: "paste to convert"},
-				{Key: "a", Description: "toggle column alignment"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
+			keys:  pagerKeys("copy markdown", "edit", "paste to convert", ui.KeyBinding{Key: "a", Description: "toggle column alignment"}),
 			model: func() tea.Model {
 				return csv2md.NewDelimitedModel(common, "TSV to Markdown Table Converter", '\t', "tsv")
 			},
@@ -208,13 +187,7 @@ func getMenuOptions(common *ui.CommonModel) []MenuOption {
 		{
 			id:    "url-extractor",
 			title: urlextractor.Title,
-			keys: []ui.KeyBinding{
-				{Key: "c", Description: "copy URLs"},
-				{Key: "e", Description: "edit text"},
-				{Key: "v", Description: "paste text to extract"},
-				{Key: "s", Description: "toggle mode (strict/relaxed)"},
-				{Key: "q/ctrl+c", Description: "quit"},
-			},
+			keys:  pagerKeys("copy URLs", "edit text", "paste text to extract", ui.KeyBinding{Key: "s", Description: "toggle mode (strict/relaxed)"}),
 			model: func() tea.Model { return urlextractor.NewURLExtractorModel(common) },
 		},
 		pagerOption(common, "jsonrepair"),

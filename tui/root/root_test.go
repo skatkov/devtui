@@ -10,7 +10,7 @@ import (
 func TestRootScreenWithSize(t *testing.T) {
 	useTempConfig(t)
 
-	m := RootScreenWithRenderer(nil, 80, 24)
+	m := RootScreenWithSize(80, 24)
 	if m.common.Width != 80 || m.common.Height != 24 || m.common.Styles == nil {
 		t.Fatalf("expected styled 80x24 common model, got %+v", m.common)
 	}
