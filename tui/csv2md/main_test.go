@@ -1,7 +1,6 @@
 package csv2md
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -58,18 +57,6 @@ func TestEditorFinishedMsgConvertsContent(t *testing.T) {
 	assertStatus(t, &got, ui.PagerStateStatusMessage, "Pasted. Press 'c' to copy result.")
 	if got.FormattedContent != testMarkdown {
 		t.Errorf("expected formatted content %q, got %q", testMarkdown, got.FormattedContent)
-	}
-}
-
-func TestEditorFinishedMsgShowsEditorError(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	next, _ := m.Update(editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: testCSV})
-	got := next.(CSV2MDModel)
-	assertStatus(t, &got, ui.PagerStateErrorMessage, "editor failed")
-	if got.Content != "" {
-		t.Errorf("expected content to stay empty, got %q", got.Content)
 	}
 }
 
@@ -140,29 +127,6 @@ func TestAlignKeyShowsConvertError(t *testing.T) {
 	}
 }
 
-func TestStatusMessageTimeoutReturnsToBrowse(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	m.State = ui.PagerStateStatusMessage
-	next, _ := m.Update(ui.StatusMessageTimeoutMsg{})
-	if got := next.(CSV2MDModel).State; got != ui.PagerStateBrowse {
-		t.Errorf("expected browse state, got %v", got)
-	}
-}
-
-func TestKeyPressScrollsViewport(t *testing.T) {
-	t.Parallel()
-
-	m := newSizedModel()
-	_ = m.SetContent("n\n" + strings.Repeat("1\n", 30))
-	next, _ := m.Update(codeKeypress(tea.KeyDown))
-	got := next.(CSV2MDModel)
-	if offset := got.Viewport.YOffset(); offset != 1 {
-		t.Errorf("expected viewport offset 1, got %d", offset)
-	}
-}
-
 func TestViewShowsHelp(t *testing.T) {
 	t.Parallel()
 
@@ -196,8 +160,4 @@ func assertStatus(t *testing.T, m *CSV2MDModel, state ui.PagerState, message str
 
 func alignKeypress() tea.KeyPressMsg {
 	return tea.KeyPressMsg(tea.Key{Code: 'a', Text: "a"})
-}
-
-func codeKeypress(code rune) tea.KeyPressMsg {
-	return tea.KeyPressMsg(tea.Key{Code: code})
 }

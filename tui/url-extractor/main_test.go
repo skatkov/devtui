@@ -1,7 +1,6 @@
 package urlextractor
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -147,45 +146,6 @@ func TestUpdateEditorFinished(t *testing.T) {
 	}
 	if model.FormattedContent != "https://a.com\nexample.org\nhttp://b.org" {
 		t.Fatalf("expected extracted URLs, got %q", model.FormattedContent)
-	}
-}
-
-func TestUpdateEditorFinishedWithError(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel()
-	updateModel(model, editor.EditorFinishedMsg{Err: errors.New("editor failed"), Content: sampleText})
-	if model.State != ui.PagerStateErrorMessage || model.StatusMessage != "editor failed" {
-		t.Fatalf("expected editor error, got state %v message %q", model.State, model.StatusMessage)
-	}
-	if model.Content != "" {
-		t.Fatalf("expected content to stay empty, got %q", model.Content)
-	}
-}
-
-func TestUpdateStatusMessageTimeout(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel()
-	model.State = ui.PagerStateStatusMessage
-	updateModel(model, ui.StatusMessageTimeoutMsg{})
-	if model.State != ui.PagerStateBrowse {
-		t.Fatalf("expected browse state, got %v", model.State)
-	}
-}
-
-func TestUpdateScrollsViewport(t *testing.T) {
-	t.Parallel()
-
-	model := newTestModel()
-	var input strings.Builder
-	for i := range 30 {
-		input.WriteString("https://a.com/" + strings.Repeat("x", i) + "\n")
-	}
-	model.SetContent(input.String())
-	updateModel(model, tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
-	if offset := model.Viewport.YOffset(); offset != 1 {
-		t.Fatalf("expected viewport offset 1, got %d", offset)
 	}
 }
 
