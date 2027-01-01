@@ -6,7 +6,7 @@ import (
 	"github.com/hannes-sistemica/toon"
 	"github.com/skatkov/devtui/internal/cmderror"
 	"github.com/skatkov/devtui/internal/input"
-	"github.com/skatkov/devtui/tui/json2toon"
+	"github.com/skatkov/devtui/internal/json2toon"
 	"github.com/spf13/cobra"
 )
 

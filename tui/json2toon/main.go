@@ -1,12 +1,11 @@
 package json2toon
 
 import (
-	"encoding/json"
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/hannes-sistemica/toon"
+	"github.com/skatkov/devtui/internal/json2toon"
 	"github.com/skatkov/devtui/internal/ui"
 )
 
@@ -88,7 +87,7 @@ func (m *JsonToonModel) SetContent(content string) error {
 		LengthMarker: m.lengthMarker,
 	}
 
-	toonStr, err := ConvertWithOptions(content, opts)
+	toonStr, err := json2toon.ConvertWithOptions(content, opts)
 	if err != nil {
 		return fmt.Errorf("error converting JSON to TOON: %v", err)
 	}
@@ -107,31 +106,4 @@ func (m JsonToonModel) helpView() string {
 		fmt.Sprintf("toggle indent (current: %d)", m.indent),
 		fmt.Sprintf("toggle length marker (current: %s)", lengthStatus),
 	))
-}
-
-func Convert(jsonContent string) (string, error) {
-	// toon fills in its defaults: two-space indent and comma delimiter
-	return ConvertWithOptions(jsonContent, toon.EncodeOptions{})
-}
-
-func ConvertWithOptions(jsonContent string, opts toon.EncodeOptions) (string, error) {
-	// Parse JSON using toon's ParseJSON which preserves key order
-	data, err := toon.ParseJSON(strings.NewReader(jsonContent))
-	if err != nil {
-		// Try to provide more helpful error message
-		var syntaxErr *json.SyntaxError
-		if e, ok := err.(*json.SyntaxError); ok {
-			syntaxErr = e
-			return "", fmt.Errorf("JSON syntax error at offset %d: %v", syntaxErr.Offset, err)
-		}
-		return "", fmt.Errorf("JSON parsing error: %s", err.Error())
-	}
-
-	// Encode to TOON format with specified options
-	toonStr, err := toon.EncodeWithOptions(data, opts)
-	if err != nil {
-		return "", fmt.Errorf("TOON encoding error: %s", err.Error())
-	}
-
-	return toonStr, nil
 }
