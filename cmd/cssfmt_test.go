@@ -50,6 +50,7 @@ func TestCssfmtCmdArgumentInput(t *testing.T) {
 }
 
 func TestCssfmtCmdReadError(t *testing.T) {
+	captureProgram(t, nil)
 	want := errors.New("read failed")
 
 	for _, args := range [][]string{{"cssfmt"}, {"cssfmt", "--tui"}} {
