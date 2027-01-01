@@ -95,7 +95,7 @@ is ignored on its line with a reason a reviewer can check:
   go install "miren.dev/proof/cmd/...@$(go list -m -f '{{.Version}}' miren.dev/proof)"
   ```
 - Run `make proof` (which resolves `GOROOT` for multi-version Go setups and runs `proofvet`, `proofreport`, `proofgen` drift check, and `go test -tags proofcheck -vet=off ./...`) and `go test -race ./...` after Go changes.
-- Add `constrain.Assume` or `constrain.Trusted` only when a fact cannot be proved, explain why in the code, and call out every new entry for human review.
+- Add `constrain.Assume`, `constrain.Trusted`, or a `constrain.Method` rule on another package's interface only when a fact cannot be proved, explain why in the code, and call out every new entry for human review.
 - Rerun `proofgen ./...` after changing `Ensures`, `Fails`, or `Trusted` `NoPanic` contracts so committed `proof_fuzz_test.go` files stay in sync (CI fails on drift).
 - `miren.dev/proof/constrain.*` is marked arid in `gooze.yaml` because contract calls have empty bodies in ordinary test builds.
 
