@@ -26,6 +26,35 @@ func init() {
 	mxj.XMLEscapeChars(true)
 }
 
+func encodeJSON(v any) (string, error) {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(v); err != nil {
+		return "", fmt.Errorf("JSON encoding error: %w", err)
+	}
+	return buf.String(), nil
+}
+
+func encodeTOML(v any, marshalJSONNumbers bool) (string, error) {
+	var buf bytes.Buffer
+	encoder := toml.NewEncoder(&buf)
+	if marshalJSONNumbers {
+		encoder.SetMarshalJSONNumbers(true)
+	}
+	if err := encoder.Encode(v); err != nil {
+		return "", fmt.Errorf("TOML encoding error: %w", err)
+	}
+
+	tomlContent := buf.String()
+	var validation any
+	if err := toml.Unmarshal([]byte(tomlContent), &validation); err != nil {
+		return "", fmt.Errorf("TOML encoding error: %w", err)
+	}
+	return tomlContent, nil
+}
+
 func YAMLToJSON(yamlContent string) (string, error) {
 	var data any
 
@@ -33,15 +62,7 @@ func YAMLToJSON(yamlContent string) (string, error) {
 		return "", fmt.Errorf("YAML parsing error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(data); err != nil {
-		return "", fmt.Errorf("JSON encoding error: %w", err)
-	}
-
-	return buf.String(), nil
+	return encodeJSON(data)
 }
 
 func JSONToYAML(jsonContent string) (string, error) {
@@ -61,21 +82,11 @@ func JSONToYAML(jsonContent string) (string, error) {
 func TOMLToJSON(tomlContent string) (string, error) {
 	var v any
 
-	err := toml.Unmarshal([]byte(tomlContent), &v)
-	if err != nil {
+	if err := toml.Unmarshal([]byte(tomlContent), &v); err != nil {
 		return "", fmt.Errorf("TOML parsing error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", "  ")
-	err = encoder.Encode(v)
-	if err != nil {
-		return "", fmt.Errorf("JSON encoding error: %w", err)
-	}
-
-	return buf.String(), nil
+	return encodeJSON(v)
 }
 
 // decodeJSONNumbers decodes JSON with numbers kept as json.Number, so integers
@@ -144,21 +155,7 @@ func JSONToTOML(jsonContent string) (string, error) {
 		return "", fmt.Errorf("JSON parsing error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := toml.NewEncoder(&buf)
-	encoder.SetMarshalJSONNumbers(true)
-	err = encoder.Encode(v)
-	if err != nil {
-		return "", fmt.Errorf("TOML encoding error: %w", err)
-	}
-
-	tomlContent := buf.String()
-	var validation any
-	if err := toml.Unmarshal([]byte(tomlContent), &validation); err != nil {
-		return "", fmt.Errorf("TOML encoding error: %w", err)
-	}
-
-	return tomlContent, nil
+	return encodeTOML(v, true)
 }
 
 func XMLToJSON(xmlContent string) (string, error) {
@@ -167,15 +164,11 @@ func XMLToJSON(xmlContent string) (string, error) {
 		return "", fmt.Errorf("XML parsing error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(mv); err != nil {
-		return "", fmt.Errorf("JSON encoding error: %w", err)
+	out, err := encodeJSON(mv)
+	if err != nil {
+		return "", err
 	}
-
-	return strings.TrimSuffix(buf.String(), "\n"), nil
+	return strings.TrimSuffix(out, "\n"), nil
 }
 
 func JSONToXML(jsonContent string) (string, error) {
@@ -245,19 +238,7 @@ func YAMLToTOML(yamlContent string) (string, error) {
 		return "", fmt.Errorf("JSON encoding error: %w", err)
 	}
 
-	var buf bytes.Buffer
-	encoder := toml.NewEncoder(&buf)
-	if err := encoder.Encode(yamlValuesForTOML(data)); err != nil {
-		return "", fmt.Errorf("TOML encoding error: %w", err)
-	}
-
-	tomlContent := buf.String()
-	var validation any
-	if err := toml.Unmarshal([]byte(tomlContent), &validation); err != nil {
-		return "", fmt.Errorf("TOML encoding error: %w", err)
-	}
-
-	return tomlContent, nil
+	return encodeTOML(yamlValuesForTOML(data), false)
 }
 
 func TOMLToYAML(tomlContent string) (string, error) {
