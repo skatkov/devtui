@@ -3,11 +3,12 @@
 package csv2json
 
 import (
+	"reflect"
 	"runtime/debug"
 	"testing"
 )
 
-// FuzzProofarrayContentMatch checks arrayContentMatch's Ensures, from csv2json.go:169, on inputs that meet its Requires.
+// FuzzProofarrayContentMatch checks arrayContentMatch's Ensures and Fails, from csv2json.go:170, on inputs that meet its Requires.
 func FuzzProofarrayContentMatch(proofF *testing.F) {
 	proofF.Add("")
 	proofF.Add("a")
@@ -24,8 +25,59 @@ func FuzzProofarrayContentMatch(proofF *testing.F) {
 			ok := proofR2
 			err := proofR3
 			if !(!ok || err == nil) {
-				proofT.Errorf("arrayContentMatch(%v) = %v, %v, %v, %v, which breaks the Ensures at %s: %s", str, proofR0, proofR1, proofR2, proofR3, "csv2json.go:170", "!ok || err == nil")
+				proofT.Errorf("arrayContentMatch(%v) = %v, %v, %v, %v, which breaks the Ensures at %s: %s", str, proofR0, proofR1, proofR2, proofR3, "csv2json.go:171", "!ok || err == nil")
 			}
 		}
+		if proofR3 != nil && !proofFailsOK(proofR3, func(proofErr error) bool {
+			return proofErrIs(proofErr, errMaxArrayIndex)
+		}) {
+			proofT.Errorf("arrayContentMatch(%v) returned %T (%q), which breaks the Fails at %s: %s", str, proofR3, proofR3, "csv2json.go:172", "errMaxArrayIndex")
+		}
 	})
+}
+
+// proofFailsOK reports whether err, or every error it wraps with %w or
+// errors.Join, matches one of the kinds in a Fails clause.
+func proofFailsOK(err error, match func(error) bool) bool {
+	var walk func(error, int) bool
+	walk = func(err error, depth int) bool {
+		if err == nil || match(err) {
+			return true
+		}
+		if depth >= 64 {
+			return false
+		}
+		switch u := err.(type) {
+		case interface{ Unwrap() error }:
+			sub := u.Unwrap()
+			return sub != nil && walk(sub, depth+1)
+		case interface{ Unwrap() []error }:
+			any := false
+			for _, sub := range u.Unwrap() {
+				if sub == nil {
+					continue
+				}
+				any = true
+				if !walk(sub, depth+1) {
+					return false
+				}
+			}
+			return any
+		}
+		return false
+	}
+	return walk(err, 0)
+}
+
+// proofErrIs reports whether err itself matches target, as errors.Is does
+// at one node of the error tree.
+func proofErrIs(err, target error) bool {
+	if target == nil {
+		return false
+	}
+	if reflect.TypeOf(target).Comparable() && err == target {
+		return true
+	}
+	x, ok := err.(interface{ Is(error) bool })
+	return ok && x.Is(target)
 }

@@ -90,6 +90,7 @@ func parseHeaders(attributes []string) ([][]step, error) {
 
 // setValue stores value in internal under the compiled header steps for attribute.
 func setValue(internal map[string]any, attribute string, steps []step, value string) error {
+	constrain.Requires(func() bool { return internal != nil })
 	for i, s := range steps {
 		hasMore := i != len(steps)-1
 		var cur any
@@ -168,6 +169,7 @@ func padArray(arr []any, idx arrayIndex, padObj bool) []any {
 // arrayContentMatch splits "key[index]" into key and index; ok is false for plain keys.
 func arrayContentMatch(str string) (string, arrayIndex, bool, error) {
 	constrain.Ensures(func(_ string, _ arrayIndex, ok bool, err error) bool { return !ok || err == nil })
+	constrain.Fails(errMaxArrayIndex)
 	constrain.NoPanic()
 	constrain.NoOverflow()
 	constrain.Terminates()
