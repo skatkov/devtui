@@ -1,8 +1,6 @@
 package root
 
 import (
-	"strings"
-
 	"github.com/skatkov/devtui/internal/base64"
 	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/csv2json"
@@ -111,14 +109,14 @@ var (
 		Ext:       langJSON,
 		Lexer:     "go",
 		Keys:      ui.PagerKeys("copy Go struct", "edit JSON", "paste JSON to convert"),
-		Transform: func(s string) (string, error) { return structgen.JSONToGoStruct(strings.NewReader(s)) },
+		Transform: structgen.JSONToGoStruct,
 	}
 	yamlStructPager = ui.PagerConfig{
 		Title:     "YAML to Go Struct Converter",
 		Ext:       langYAML,
 		Lexer:     "go",
 		Keys:      ui.PagerKeys("copy Go struct", "edit YAML", "paste YAML to convert"),
-		Transform: func(s string) (string, error) { return structgen.YAMLToGoStruct(strings.NewReader(s)) },
+		Transform: structgen.YAMLToGoStruct,
 	}
 	csv2jsonPager = ui.PagerConfig{
 		Title:     "CSV to JSON Converter",

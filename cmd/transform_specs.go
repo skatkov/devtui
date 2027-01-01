@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"strings"
-
 	"github.com/skatkov/devtui/internal/converter"
 	"github.com/skatkov/devtui/internal/csv2json"
 	"github.com/skatkov/devtui/internal/format"
@@ -221,7 +219,7 @@ Input can be a string argument or piped from stdin.`,
   # Output to file
   devtui jsonstruct < input.json > struct.go`,
 		emptyFormat: formatJSON,
-		transform:   func(s string) (string, error) { return structgen.JSONToGoStruct(strings.NewReader(s)) },
+		transform:   structgen.JSONToGoStruct,
 	},
 	{
 		name:  "toml2json",
@@ -395,6 +393,6 @@ Input can be a string argument or piped from stdin.`,
   # Output to file
   devtui yamlstruct < input.yaml > struct.go`,
 		emptyFormat: formatYAML,
-		transform:   func(s string) (string, error) { return structgen.YAMLToGoStruct(strings.NewReader(s)) },
+		transform:   structgen.YAMLToGoStruct,
 	},
 }

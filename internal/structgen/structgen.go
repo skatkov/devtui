@@ -1,7 +1,7 @@
 package structgen
 
 import (
-	"io"
+	"strings"
 
 	"github.com/twpayne/go-jsonstruct/v3"
 	"miren.dev/proof/constrain"
@@ -12,9 +12,9 @@ func _() {
 }
 
 // JSONToGoStruct converts JSON input into a Go struct definition.
-func JSONToGoStruct(input io.Reader) (string, error) {
+func JSONToGoStruct(input string) (string, error) {
 	generator := newGenerator("json")
-	if err := generator.ObserveJSONReader(input); err != nil {
+	if err := generator.ObserveJSONReader(strings.NewReader(input)); err != nil {
 		return "", err
 	}
 
@@ -27,9 +27,9 @@ func JSONToGoStruct(input io.Reader) (string, error) {
 }
 
 // YAMLToGoStruct converts YAML input into a Go struct definition.
-func YAMLToGoStruct(input io.Reader) (string, error) {
+func YAMLToGoStruct(input string) (string, error) {
 	generator := newGenerator("yaml")
-	if err := generator.ObserveYAMLReader(input); err != nil {
+	if err := generator.ObserveYAMLReader(strings.NewReader(input)); err != nil {
 		return "", err
 	}
 
