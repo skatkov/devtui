@@ -32,7 +32,7 @@ func TestXmlfmtCmdArgumentInput(t *testing.T) {
 
 func TestXmlfmtCmdTUI(t *testing.T) {
 	errQuit := errors.New("quit")
-	started := stubTUIProgram(t, errQuit)
+	started := captureProgram(t, errQuit)
 
 	_, _, err := runDevtui(strings.NewReader("<a><b>x</b></a>"), "xmlfmt", "--tui")
 	if !errors.Is(err, errQuit) {

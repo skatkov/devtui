@@ -6,8 +6,6 @@ import (
 
 	"github.com/skatkov/devtui/internal/cmderror"
 	"github.com/skatkov/devtui/internal/input"
-	"github.com/skatkov/devtui/internal/ui"
-	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/formatter"
@@ -62,16 +60,7 @@ or piped from stdin.`,
 		}
 
 		if gqlTUI {
-			// Initialize the TUI
-			common := &ui.CommonModel{}
-
-			model := root.NewPager("graphql-query", common)
-			err := model.SetContent(string(data))
-			if err != nil {
-				return err
-			}
-
-			return runProgram(model)
+			return runPagerTUI("graphql-query", string(data))
 		}
 
 		// Parse the GraphQL query
