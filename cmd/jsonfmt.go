@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
-	"github.com/skatkov/devtui/tui/json"
 	"github.com/spf13/cobra"
 )
 
@@ -52,7 +52,7 @@ The output is always valid, properly indented JSON.`,
 		// 	return
 		// }
 
-		result := json.FormatJSON(string(data))
+		result := format.JSON(string(data))
 
 		_, err = fmt.Fprint(cmd.OutOrStdout(), result)
 		return err

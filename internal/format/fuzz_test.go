@@ -1,4 +1,4 @@
-package jsonrepair
+package format
 
 import (
 	"encoding/json"

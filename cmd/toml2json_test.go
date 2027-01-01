@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/skatkov/devtui/tui/toml2json"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 func TestToml2jsonCmd(t *testing.T) {
@@ -155,9 +155,9 @@ func TestToml2jsonCmdTUI(t *testing.T) {
 		t.Fatalf("expected the program error, got %v", err)
 	}
 
-	model, ok := (*started).(toml2json.TomlJsonModel)
+	model, ok := (*started).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected a toml2json model, got %T", *started)
+		t.Fatalf("expected ui.SimplePager, got %T", *started)
 	}
 	if want := "{\n  \"a\": 1\n}\n"; model.FormattedContent != want {
 		t.Fatalf("expected %q, got %q", want, model.FormattedContent)

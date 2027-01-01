@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/skatkov/devtui/tui/xml"
+	"github.com/skatkov/devtui/internal/ui"
 )
 
 func TestXmlfmtCmd(t *testing.T) {
@@ -39,9 +39,9 @@ func TestXmlfmtCmdTUI(t *testing.T) {
 		t.Fatalf("expected the program error, got %v", err)
 	}
 
-	model, ok := (*started).(xml.XMLFormatterModel)
+	model, ok := (*started).(ui.SimplePager)
 	if !ok {
-		t.Fatalf("expected an xml model, got %T", *started)
+		t.Fatalf("expected ui.SimplePager, got %T", *started)
 	}
 	if want := "<a><b>x</b></a>"; model.Content != want {
 		t.Fatalf("expected %q, got %q", want, model.Content)

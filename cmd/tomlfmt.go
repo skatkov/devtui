@@ -4,9 +4,10 @@ import (
 	"fmt"
 
 	"github.com/skatkov/devtui/internal/cmderror"
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
 	"github.com/skatkov/devtui/internal/ui"
-	"github.com/skatkov/devtui/tui/toml"
+	"github.com/skatkov/devtui/tui/root"
 	"github.com/spf13/cobra"
 )
 
@@ -44,7 +45,7 @@ in an interactive terminal interface.`,
 		if tomlfmtTUI {
 			common := &ui.CommonModel{}
 
-			model := toml.NewTomlFormatModel(common)
+			model := root.NewPager("toml", common)
 			err = model.SetContent(string(data))
 			if err != nil {
 				return err
@@ -54,7 +55,7 @@ in an interactive terminal interface.`,
 		}
 
 		inputStr := string(data)
-		result, err := toml.Convert(inputStr)
+		result, err := format.TOML(inputStr)
 		if err != nil {
 			return cmderror.FormatParseError("tomlfmt", inputStr, err)
 		}

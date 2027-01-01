@@ -441,6 +441,50 @@ func TestCatalog(t *testing.T) {
 	}
 }
 
+func TestSimplePagers(t *testing.T) {
+	t.Parallel()
+
+	samples := map[string]struct {
+		input string
+		want  string
+	}{
+		"base64-decoder": {"aGVsbG8=", "hello"},
+		"json":           {`{"a":1}`, "{\n  \"a\": 1\n}\n"},
+		"yaml":           {"a:   1", "a: 1\n"},
+		"markdown":       {"# hi", "hi"},
+		"jsonstruct":     {`{"a":1}`, "type Root struct"},
+		"yamlstruct":     {"a: 1", "type Root struct"},
+		"csv2json":       {"a\n1", `"a": "1"`},
+		"toml2json":      {"a = 1", `"a": 1`},
+		"json2toml":      {`{"a":1}`, "a = 1"},
+		"toml":           {"a=1", "a = 1"},
+		"html":           {"<div><p>hi</p></div>", "<div>\n  <p>\n    hi\n  </p>\n</div>"},
+		"xml":            {"<a><b>1</b></a>", "<a>\n\t  <b>1</b>\n\t</a>"},
+		"css":            {"a{b:c}", "a {\n  b: c;\n}\n"},
+		"graphql-query":  {"{ a }", "query {\n\ta\n}\n"},
+		"jsonrepair":     {"{'a':1,}", `{"a":1}`},
+	}
+
+	for id, tc := range samples {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+
+			m := NewPager(id, &ui.CommonModel{Width: 80, Height: 24})
+			if err := m.SetContent(tc.input); err != nil {
+				t.Fatalf("SetContent(%q) error = %v", tc.input, err)
+			}
+			if !strings.Contains(m.FormattedContent, tc.want) {
+				t.Fatalf("FormattedContent = %q, want substring %q", m.FormattedContent, tc.want)
+			}
+		})
+	}
+
+	m := NewPager("json2toml", &ui.CommonModel{Width: 80, Height: 24})
+	if err := m.SetContent("{bad"); err == nil || !strings.Contains(err.Error(), "error converting JSON to TOML") {
+		t.Fatalf("expected wrapped json2toml error, got %v", err)
+	}
+}
+
 func sendsWindowSize(cmd tea.Cmd, want tea.WindowSizeMsg) bool {
 	batch, ok := cmd().(tea.BatchMsg)
 	if !ok {

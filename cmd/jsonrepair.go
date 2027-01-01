@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/skatkov/devtui/internal/cmderror"
+	"github.com/skatkov/devtui/internal/format"
 	"github.com/skatkov/devtui/internal/input"
-	"github.com/skatkov/devtui/tui/jsonrepair"
 	"github.com/spf13/cobra"
 )
 
@@ -48,7 +48,7 @@ This tool can fix various JSON issues including:
 		}
 
 		inputStr := string(data)
-		result, err := jsonrepair.RepairJSON(inputStr)
+		result, err := format.RepairJSON(inputStr)
 		if err != nil {
 			return cmderror.FormatParseError("jsonrepair", inputStr, err)
 		}
