@@ -476,6 +476,13 @@ func TestSimplePagers(t *testing.T) {
 			if !strings.Contains(m.FormattedContent, tc.want) {
 				t.Fatalf("FormattedContent = %q, want substring %q", m.FormattedContent, tc.want)
 			}
+			wantMouse := tea.MouseModeNone
+			if id == "css" || id == "graphql-query" {
+				wantMouse = tea.MouseModeCellMotion
+			}
+			if got := m.View().MouseMode; got != wantMouse {
+				t.Fatalf("MouseMode = %v, want %v", got, wantMouse)
+			}
 		})
 	}
 

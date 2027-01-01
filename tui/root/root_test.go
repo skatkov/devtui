@@ -23,6 +23,9 @@ func TestRootWindowSizeMsgUpdatesCommon(t *testing.T) {
 	useTempConfig(t)
 
 	m := RootScreen()
+	if m.common.Width != 0 || m.common.Height != 0 {
+		t.Fatalf("expected zero initial size, got %dx%d", m.common.Width, m.common.Height)
+	}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
 	if m.common.Width != 100 || m.common.Height != 40 || m.listModel.list.Width() != 100 {
 		t.Fatalf("expected 100x40, got %dx%d", m.common.Width, m.common.Height)

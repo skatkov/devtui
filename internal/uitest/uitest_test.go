@@ -7,8 +7,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-type chainMsg struct{ remaining int }
-type textMsg string
+type (
+	chainMsg      struct{ remaining int }
+	batchChainMsg struct{ remaining int }
+	textMsg       string
+)
 
 type stubModel struct {
 	count int
@@ -24,6 +27,14 @@ func (m stubModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.count++
 		if msg.remaining > 0 {
 			return m, func() tea.Msg { return chainMsg{remaining: msg.remaining - 1} }
+		}
+	case batchChainMsg:
+		m.count++
+		if msg.remaining > 0 {
+			return m, tea.Batch(
+				func() tea.Msg { return batchChainMsg{remaining: msg.remaining - 1} },
+				func() tea.Msg { return nil },
+			)
 		}
 	case textMsg:
 		m.text += string(msg)
@@ -53,6 +64,12 @@ func TestUpdateAndBatch(t *testing.T) {
 	)).(stubModel)
 	if batched.text != "ab" {
 		t.Fatalf("expected batched text %q, got %q", "ab", batched.text)
+	}
+
+	// Nested tea.Batch chains also respect the depth cap (initial Update + 2 batch rounds = 3).
+	nestedBatch := Update(stubModel{}, batchChainMsg{remaining: 10}).(stubModel)
+	if nestedBatch.count != 3 {
+		t.Fatalf("expected 3 batched chain updates (depth cap 3), got %d", nestedBatch.count)
 	}
 
 	// Blocking commands time out cleanly.

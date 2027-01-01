@@ -22,7 +22,7 @@ func runCmd(model tea.Model, cmd tea.Cmd, depth int) tea.Model {
 		return model
 	}
 
-	done := make(chan tea.Msg, 1)
+	done := make(chan tea.Msg, 1) //gooze:ignore numbers reason="buffer of 1 prevents goroutine leak when cmd finishes after timeout"
 	go func() { done <- cmd() }()
 
 	var msg tea.Msg

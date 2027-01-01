@@ -64,6 +64,12 @@ func TestTransformCommands(t *testing.T) {
 					t.Fatalf("%s empty error = %v, want no input provided", tt.cmd, err)
 				}
 			})
+		} else {
+			t.Run(tt.cmd+"/empty_ok", func(t *testing.T) {
+				if _, _, err := runDevtui(strings.NewReader(""), tt.cmd); err != nil {
+					t.Fatalf("%s empty input error = %v", tt.cmd, err)
+				}
+			})
 		}
 
 		if tt.invalid != "" {
@@ -205,6 +211,10 @@ func TestDelimitedCommands(t *testing.T) {
 				t.Fatalf("%s output = %q, want %q", tt.cmd, stdout.String(), tt.want)
 			}
 		})
+	}
+
+	if stdout, _, err := runDevtui(nil, "csv2md", "a,b\n1,2\n"); err != nil || stdout.String() != "| a | b | \n| --- | --- | \n| 1 | 2 | \n" {
+		t.Fatalf("csv2md arg = %q, err = %v", stdout.String(), err)
 	}
 
 	readErr := errors.New("read failed")

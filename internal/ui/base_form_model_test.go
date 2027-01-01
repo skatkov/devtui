@@ -1,19 +1,22 @@
 package ui
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
 )
 
-func newTestFormModel(quitOnInput bool) (*BaseFormModel, *string) {
+var formANSIPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+func newTestFormModel() (*BaseFormModel, *string) {
 	var val string
 	common := &CommonModel{Width: 80, Height: 24, Styles: NewStyle()}
 	form := huh.NewForm(huh.NewGroup(huh.NewInput().Title("Name").Value(&val)))
 	m := NewBaseFormModel(common, "Test Form", form)
-	m.QuitOnInput = quitOnInput
 	m.Init()
 	return &m, &val
 }
@@ -21,7 +24,7 @@ func newTestFormModel(quitOnInput bool) (*BaseFormModel, *string) {
 func TestBaseFormModelKeysAndResize(t *testing.T) {
 	t.Parallel()
 
-	m, _ := newTestFormModel(true)
+	m, _ := newTestFormModel()
 
 	_, handled := m.UpdateForm(tea.WindowSizeMsg{Width: 100, Height: 30})
 	if handled || m.Common.Width != 100 || m.Common.Height != 30 {
@@ -54,7 +57,8 @@ func TestBaseFormModelQuitOnInputFalse(t *testing.T) {
 	t.Parallel()
 
 	// Focused on huh.Input: 'q' is forwarded to the input instead of quitting.
-	m, val := newTestFormModel(false)
+	m, val := newTestFormModel()
+	m.QuitOnInput = false
 	_, handled := m.UpdateForm(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
 	if handled {
 		t.Fatal("expected 'q' not to quit while typing into huh.Input")
@@ -82,14 +86,25 @@ func TestBaseFormModelQuitOnInputFalse(t *testing.T) {
 func TestBaseFormModelRenderFormView(t *testing.T) {
 	t.Parallel()
 
-	m, _ := newTestFormModel(true)
+	m, _ := newTestFormModel()
 	view := m.RenderFormView()
 	if !view.AltScreen {
 		t.Fatal("expected alt screen view")
 	}
-	for _, want := range []string{AppTitle, "Test Form", "Name"} {
-		if !strings.Contains(view.Content, want) {
-			t.Fatalf("expected view to contain %q, got %q", want, view.Content)
-		}
+	if got := lipgloss.Height(view.Content); got != 24 {
+		t.Fatalf("expected view height 24, got %d", got)
+	}
+	if !strings.Contains(view.Content, "\x1b[1mTest Form") {
+		t.Fatalf("expected bold title, got %q", view.Content)
+	}
+	if count := strings.Count(view.Content, "submit"); count != 1 {
+		t.Fatalf("expected help to be shown once, got %d times", count)
+	}
+	lines := strings.Split(formANSIPattern.ReplaceAllString(view.Content, ""), "\n")
+	if strings.TrimSpace(lines[2]) != "" {
+		t.Fatalf("expected blank line above form, got %q", lines[2])
+	}
+	if !strings.HasPrefix(lines[3], "  ┃ Name") {
+		t.Fatalf("expected form at left edge without horizontal margin, got %q", lines[3])
 	}
 }

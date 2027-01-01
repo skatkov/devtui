@@ -91,7 +91,8 @@ func TestMarkdown(t *testing.T) {
 	if got := Markdown(""); got != "" {
 		t.Fatalf("Markdown(\"\") = %q, want empty", got)
 	}
-	if got := Markdown("# Hello"); !strings.Contains(got, "Hello") {
-		t.Fatalf("Markdown(# Hello) = %q", got)
+	got := Markdown("# Hello")
+	if !strings.Contains(got, "Hello") || got == "# Hello" {
+		t.Fatalf("Markdown(# Hello) = %q, want rendered output", got)
 	}
 }

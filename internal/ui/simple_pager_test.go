@@ -72,18 +72,19 @@ func TestSimplePagerPlainCustomStatusAndMouseMotion(t *testing.T) {
 		PasteStatus: "Custom paste",
 		EditStatus:  "Custom edit",
 		MouseMotion: true,
-		Transform:   func(s string) (string, error) { return strings.ToUpper(s), nil },
+		Transform:   func(s string) (string, error) { return s, nil },
 	}
 
+	raw := "#!/bin/sh\necho hi"
 	m := NewSimplePager(&CommonModel{Width: 80, Height: 24}, cfg)
-	next, _ := m.Update(editor.EditorFinishedMsg{Content: "hello"})
+	next, _ := m.Update(editor.EditorFinishedMsg{Content: raw})
 	m = next.(SimplePager)
 
 	if m.StatusMessage != "Custom edit" {
 		t.Fatalf("expected custom edit status, got %q", m.StatusMessage)
 	}
-	if m.FormattedContent != "HELLO" || m.Viewport.GetContent() != "HELLO" {
-		t.Fatalf("expected plain content HELLO, got formatted=%q viewport=%q", m.FormattedContent, m.Viewport.GetContent())
+	if m.FormattedContent != raw || m.Viewport.GetContent() != raw {
+		t.Fatalf("expected plain content without highlight, got formatted=%q viewport=%q", m.FormattedContent, m.Viewport.GetContent())
 	}
 	if view := m.View(); view.MouseMode != tea.MouseModeCellMotion {
 		t.Fatalf("expected MouseModeCellMotion, got %v", view.MouseMode)
