@@ -138,6 +138,14 @@ func TestRenderView(t *testing.T) {
 	if want := m.Viewport.View() + "\n" + m.StatusBarView() + "\ncustom help"; withHelp.Content != want {
 		t.Fatalf("RenderView() with help = %q, want %q", withHelp.Content, want)
 	}
+
+	// Default help panel fits inside the window without clipping bottom padding.
+	sized := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "T")
+	sized.ToggleHelp()
+	rendered := sized.RenderView(func() string { return sized.FormatKeyBindings(PagerKeys("copy", "edit", "paste")) })
+	if got := len(strings.Split(rendered.Content, "\n")); got != 24 {
+		t.Fatalf("expected RenderView with help to fit 24 lines, got %d", got)
+	}
 }
 
 func TestHandleCommonKeys(t *testing.T) {
@@ -289,8 +297,8 @@ func TestHandleWindowSizeMsgPreservesFormattedViewportHelpAndScroll(t *testing.T
 	if !m.Ready {
 		t.Fatal("expected model to be ready")
 	}
-	if m.Viewport.Width() != 50 || m.Viewport.Height() != 13 {
-		t.Fatalf("expected help-adjusted viewport 50x13, got %dx%d", m.Viewport.Width(), m.Viewport.Height())
+	if m.Viewport.Width() != 50 || m.Viewport.Height() != 11 {
+		t.Fatalf("expected help-adjusted viewport 50x11, got %dx%d", m.Viewport.Width(), m.Viewport.Height())
 	}
 	if offset := m.Viewport.YOffset(); offset != 1 {
 		t.Fatalf("expected scroll offset 1 to be preserved, got %d", offset)
@@ -429,7 +437,7 @@ func TestSetSize(t *testing.T) {
 		want       int
 	}{
 		{"without help", false, 4, 23},
-		{"with default help height", true, 0, 17},
+		{"with default help height", true, 0, 15},
 		{"with measured help height", true, 4, 19},
 	}
 
@@ -452,8 +460,8 @@ func TestToggleHelp(t *testing.T) {
 	m := NewBasePagerModel(&CommonModel{Width: 80, Height: 24}, "Test")
 
 	m.ToggleHelp()
-	if !m.ShowHelp || m.Viewport.Height() != 17 {
-		t.Fatalf("expected help shown with height 17, got %v %d", m.ShowHelp, m.Viewport.Height())
+	if !m.ShowHelp || m.Viewport.Height() != 15 {
+		t.Fatalf("expected help shown with height 15, got %v %d", m.ShowHelp, m.Viewport.Height())
 	}
 
 	m.ToggleHelp()
