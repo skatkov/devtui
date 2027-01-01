@@ -65,6 +65,7 @@ func (m *BasePagerModel) SetHighlightedContent(formatted, lexer string) {
 }
 
 func (m BasePagerModel) RenderView(helpView func() string) tea.View {
+	constrain.Requires(func() bool { return !m.ShowHelp || helpView != nil })
 	var b strings.Builder
 
 	b.WriteString(m.Viewport.View())
@@ -92,6 +93,7 @@ func (m *BasePagerModel) HandleWindowSizeMsg(msg tea.WindowSizeMsg) tea.Cmd {
 }
 
 func (m *BasePagerModel) applyContent(content string, err error, status string, setContent func(string) error) tea.Cmd {
+	constrain.Requires(func() bool { return err != nil || setContent != nil })
 	if err == nil {
 		err = setContent(content)
 	}
@@ -102,6 +104,7 @@ func (m *BasePagerModel) applyContent(content string, err error, status string, 
 }
 
 func (m *BasePagerModel) HandlePagerInput(msg tea.Msg, ext, pasteStatus, editStatus string, setContent func(string) error) tea.Cmd {
+	constrain.Requires(func() bool { return setContent != nil })
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -223,6 +226,7 @@ func (m *BasePagerModel) StatusBarView() string {
 
 // PagerKeys builds the standard copy/edit/paste/extra/quit key bindings for a pager screen.
 func PagerKeys(copyDesc, editDesc, pasteDesc string, extra ...KeyBinding) []KeyBinding {
+	constrain.Needs()
 	constrain.Ensures(func(keys []KeyBinding) bool { return len(keys) == len(extra)+4 })
 	keys := make([]KeyBinding, len(extra)+4)
 	keys[0] = KeyBinding{Key: "c", Description: copyDesc}
