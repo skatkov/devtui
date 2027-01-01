@@ -20,8 +20,8 @@ description: "JSON to TOON Converter in your terminal with DevTUI. A data conver
 | `c` | copy TOON |
 | `e` | edit JSON |
 | `v` | paste JSON to convert |
-| `i` | toggle indent (current: %d) |
-| `l` | toggle length marker (current: %s) |
+| `i` | toggle indent |
+| `l` | toggle length marker |
 | `q/ctrl+c` | quit |
 
 

@@ -20,7 +20,7 @@ description: "URL Extractor in your terminal with DevTUI. An interactive TUI too
 | `c` | copy URLs |
 | `e` | edit text |
 | `v` | paste text to extract |
-| `s` | toggle mode (current: %s) |
+| `s` | toggle mode (strict/relaxed) |
 | `q/ctrl+c` | quit |
 
 

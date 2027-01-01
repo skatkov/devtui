@@ -10,7 +10,6 @@ import (
 
 func TestGenerate(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "tui", "json", "main.go"), `const Title = "JSON Formatter"`)
 	if err := os.MkdirAll(filepath.Join(dir, "site", "cli"), 0o755); err != nil {
 		t.Fatal(err)
 	}
