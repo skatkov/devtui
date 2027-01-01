@@ -1,10 +1,12 @@
 package root
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/skatkov/devtui/internal/ui"
+	"github.com/skatkov/devtui/internal/uitest"
 )
 
 func TestRootScreenWithSize(t *testing.T) {
@@ -52,5 +54,32 @@ func TestRootReturnToListRestoresSelection(t *testing.T) {
 	}
 	if !got.View().AltScreen {
 		t.Fatal("expected alt screen view")
+	}
+}
+
+func TestRootReturnToListPreservesAppliedFilterMatches(t *testing.T) {
+	useTempConfig(t)
+
+	var model tea.Model = RootScreenWithSize(80, 24)
+	model = uitest.Update(model, tea.KeyPressMsg(tea.Key{Code: '/', Text: "/"}))
+	for _, r := range "mark" {
+		model = uitest.Update(model, tea.KeyPressMsg(tea.Key{Code: r, Text: string(r)}))
+	}
+	// Apply filter, then open the selected tool.
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+	model = uitest.Update(model, uitest.Key(tea.KeyEnter))
+
+	if model.(RootModel).currentView == model.(RootModel).listModel {
+		t.Fatal("expected filtered tool to open")
+	}
+
+	// Return to the menu with Esc; RefreshOrder must re-run the filter command.
+	model = uitest.Update(model, uitest.Key(tea.KeyEscape))
+	plain := stripANSI(model.View().Content)
+	if strings.Contains(plain, "No tools.") {
+		t.Fatalf("expected filtered matches after returning from tool, got:\n%s", plain)
+	}
+	if !strings.Contains(plain, "Markdown Renderer") {
+		t.Fatalf("expected Markdown Renderer in filtered menu after return, got:\n%s", plain)
 	}
 }

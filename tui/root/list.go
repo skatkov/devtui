@@ -261,7 +261,7 @@ func sortByUsage(options []MenuOption) {
 	})
 }
 
-func (m *listModel) RefreshOrder() {
+func (m *listModel) RefreshOrder() tea.Cmd {
 	sortByUsage(m.items)
 
 	// Convert MenuOptions to list.Items
@@ -271,7 +271,7 @@ func (m *listModel) RefreshOrder() {
 	}
 
 	// Update the list with the new sorted items
-	m.list.SetItems(items)
+	return m.list.SetItems(items)
 }
 
 // Update saveUsageStats to use xdg.
