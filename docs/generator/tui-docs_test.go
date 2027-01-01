@@ -45,34 +45,15 @@ func TestGenerateDescriptionFromTitle(t *testing.T) {
 	}
 }
 
-func TestModulesFromCatalog(t *testing.T) {
-	t.Parallel()
-
-	tools := []root.ToolInfo{
-		{Name: "json", Title: "JSON Formatter", KeyBindings: []ui.KeyBinding{{Key: "c", Description: "copy"}}},
-	}
-	want := []TUIModule{
-		{
-			Name:        "json",
-			Title:       "JSON Formatter",
-			Description: "A text formatting tool that prettifies and standardizes code or data format.",
-			KeyBindings: []ui.KeyBinding{{Key: "c", Description: "copy"}},
-		},
-	}
-	if got := modulesFromCatalog(tools); !reflect.DeepEqual(got, want) {
-		t.Errorf("modulesFromCatalog() = %+v, want %+v", got, want)
-	}
-}
-
 func TestGenerateTUIDocumentationWritesFiles(t *testing.T) {
 	t.Parallel()
 
 	sitePath := filepath.Join(t.TempDir(), "site", "tui")
-	modules := []TUIModule{
+	tools := []root.ToolInfo{
 		{Name: "json", Title: "JSON Formatter", KeyBindings: []ui.KeyBinding{{Key: "c", Description: "copy text"}}},
 		{Name: "cron", Title: "Cron Parser"},
 	}
-	if err := generateTUIDocumentation(modules, sitePath); err != nil {
+	if err := generateTUIDocumentation(tools, sitePath); err != nil {
 		t.Fatal(err)
 	}
 
@@ -88,13 +69,13 @@ func TestGenerateTUIDocumentationWritesFiles(t *testing.T) {
 	}{
 		{
 			"json.md",
-			"---\ntitle: JSON Formatter\nparent: TUI\ndescription: \"JSON Formatter in your terminal with DevTUI.  Usage and key bindings.\"\n---\n\n# JSON Formatter\n\n" +
+			"---\ntitle: JSON Formatter\nparent: TUI\ndescription: \"JSON Formatter in your terminal with DevTUI. A text formatting tool that prettifies and standardizes code or data format. Usage and key bindings.\"\n---\n\n# JSON Formatter\n\n" +
 				strings.Replace(usage, "%s", "JSON Formatter", 1) +
 				"| Key | Action |\n|-----|--------|\n| `c` | copy text |\n\n\n",
 		},
 		{
 			"cron.md",
-			"---\ntitle: Cron Parser\nparent: TUI\ndescription: \"Cron Parser in your terminal with DevTUI.  Usage and key bindings.\"\n---\n\n# Cron Parser\n\n" +
+			"---\ntitle: Cron Parser\nparent: TUI\ndescription: \"Cron Parser in your terminal with DevTUI. A parsing tool that analyzes and interprets structured content. Usage and key bindings.\"\n---\n\n# Cron Parser\n\n" +
 				strings.Replace(usage, "%s", "Cron Parser", 1) +
 				"Standard key bindings apply (see main TUI documentation).\n\n\n",
 		},
